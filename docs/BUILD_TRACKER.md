@@ -29,7 +29,7 @@
 - `[x] BUILT` — `AGENTS.md`
 - `[x] BUILT` — `.gitignore`
 - `[x] BUILT` — `README.md`
-- `[x] BUILT` — `render.yaml` (Render Blueprint: Gunicorn + PostgreSQL + `/healthz`)
+- `[x] BUILT` — `render.yaml` (Render Blueprint: single-worker Gunicorn + `/healthz`)
 
 ### Services (`/services/`)
 - `[x] BUILT` — `services/__init__.py`

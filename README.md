@@ -45,11 +45,11 @@ Run the automated end-to-end verification suite:
 
 This repository includes [render.yaml](render.yaml) (Render Blueprint) with:
 - A Python Web Service (`gunicorn app:app --workers 1 --threads 4 --bind 0.0.0.0:$PORT`, single worker so APScheduler runs once).
-- A managed PostgreSQL database (`mkulima-db`) wired to `DATABASE_URL`.
 - Health check endpoint at `/healthz`.
+- Runs on SQLite out of the box, or set `DATABASE_URL` in Render's **Environment** tab to connect a PostgreSQL database (e.g., Neon, Supabase, or Render Postgres).
 
 ### Steps on Render.com
 1. Click **New + → Blueprint** and connect your private GitHub repository (`Felixomariba4/Mkulima`, branch `main`).
-2. Render will read `render.yaml` and provision `mkulima-sacco` + `mkulima-db`.
+2. Click **Apply** — Render will deploy `mkulima-sacco`.
 3. Once deployed, set `MPESA_CALLBACK_BASE_URL` in Render's **Environment** tab to your live service URL (e.g., `https://mkulima-sacco.onrender.com`).
 4. When ready for production SMS/M-Pesa, switch `AT_MODE=live` / `MPESA_MODE=live` and add your Africa's Talking and Safaricom Daraja credentials.
