@@ -1,0 +1,54 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Admin Sign In — {{ sacco_name }}</title>
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/admin.css') }}" />
+</head>
+<body>
+  <div class="login-page">
+    <div class="login-card">
+      <div style="display:flex; align-items:center; gap:10px; margin-bottom:14px;">
+        <span class="brand-badge" style="color:#fff;">KT</span>
+        <div>
+          <h1>{{ sacco_name }}</h1>
+          <p class="sub" style="margin:0;">{{ factory_name }} &middot; Staff Admin Portal</p>
+        </div>
+      </div>
+
+      {% with messages = get_flashed_messages(with_categories=true) %}
+        {% if messages %}
+          <div class="flash-stack">
+            {% for category, message in messages %}
+              <div class="alert alert-{{ category }}">{{ message }}</div>
+            {% endfor %}
+          </div>
+        {% endif %}
+      {% endwith %}
+
+      <form method="post" action="{{ url_for('login') }}">
+        <div class="form-group">
+          <label for="username">Staff Username</label>
+          <input type="text" id="username" name="username" required autofocus placeholder="e.g. admin" />
+        </div>
+        <div class="form-group">
+          <label for="password">Password</label>
+          <input type="password" id="password" name="password" required placeholder="Enter staff password" />
+        </div>
+        <button type="submit" class="btn btn-primary" style="width:100%; padding:10px;">
+          Sign In to Admin Backend
+        </button>
+      </form>
+
+      <div class="demo-box">
+        <strong>Staff Access Only (Zero Farmer Website):</strong><br />
+        Farmers use USSD <span class="mono">{{ ussd_code }}</span> &amp; SMS.<br /><br />
+        <strong>Seeded Admin Credentials:</strong><br />
+        Manager: <span class="mono">admin</span> / <span class="mono">Admin@2026</span><br />
+        Leaf Clerk: <span class="mono">clerk</span> / <span class="mono">Clerk@2026</span>
+      </div>
+    </div>
+  </div>
+</body>
+</html>

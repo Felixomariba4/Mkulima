@@ -1,0 +1,173 @@
+{% extends "base.html" %}
+{% block title %}Dashboard{% endblock %}
+{% block page_title %}Operations &amp; Coin Audit Dashboard{% endblock %}
+{% block page_subtitle %}Farm Leaf &rarr; Factory Out-Turn &rarr; SACCO Waterfall &rarr; USSD M-Pesa Ledger{% endblock %}
+
+{% block content %}
+<div class="kpi-grid">
+  <div class="kpi-card">
+    <div class="kpi-label">Active Tea Growers</div>
+    <div class="kpi-value">{{ stats.total_farmers }}</div>
+    <div class="kpi-sub">USSD + SMS self-service only</div>
+  </div>
+  <div class="kpi-card">
+    <div class="kpi-label">Green Leaf (Month)</div>
+    <div class="kpi-value">{{ "%.2f"|format(stats.month_leaf_kg) }} kg</div>
+    <div class="kpi-sub">Today: {{ "%.2f"|format(stats.today_leaf_kg) }} kg net</div>
+  </div>
+  <div class="kpi-card">
+    <div class="kpi-label">Avg Factory Out-Turn</div>
+    <div class="kpi-value">{{ "%.2f"|format(stats.avg_out_turn_pct) }}%</div>
+    <div class="kpi-sub">Made tea / factory green leaf</div>
+  </div>
+  <div class="kpi-card">
+    <div class="kpi-label">Cleared Farmer Wallets</div>
+    <div class="kpi-value">KES {{ "{:,.2f}".format(stats.total_wallets_kes) }}</div>
+    <div class="kpi-sub">Withdrawable via USSD M-Pesa</div>
+  </div>
+  <div class="kpi-card">
+    <div class="kpi-label">Total SACCO Shares</div>
+    <div class="kpi-value">KES {{ "{:,.2f}".format(stats.total_shares_kes) }}</div>
+    <div class="kpi-sub">Member share capital</div>
+  </div>
+  <div class="kpi-card">
+    <div class="kpi-label">SMS &amp; M-Pesa Queue</div>
+    <div class="kpi-value">{{ stats.sms_sent_count }} SMS</div>
+    <div class="kpi-sub">Pending M-Pesa: {{ stats.pending_mpesa_count }}</div>
+  </div>
+</div>
+
+<div class="grid-2">
+  <div class="card">
+    <div class="card-header">
+      <h2>Recent Green Leaf Slips</h2>
+      <a href="{{ url_for('leaf_sales') }}" class="btn btn-primary btn-sm">+ Record Weighing</a>
+    </div>
+    <div class="table-wrap">
+      <table>
+        <thead>
+          <tr>
+            <th>Receipt</th>
+            <th>Grower</th>
+            <th>Center</th>
+            <th class="num">Gross</th>
+            <th class="num">Ded</th>
+            <th class="num">Net kg</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for d in recent_deliveries %}
+          <tr>
+            <td class="mono">{{ d.receipt_no }}</td>
+            <td>{{ d.farmer.grower_number }}<br /><small style="color:var(--slate-500);">{{ d.farmer.full_name }}</small></td>
+            <td>{{ d.buying_center.name }}</td>
+            <td class="num">{{ "%.2f"|format(d.gross_kg) }}</td>
+            <td class="num">{{ "%.2f"|format(d.tare_kg + d.reject_kg) }}</td>
+            <td class="num"><strong>{{ "%.2f"|format(d.net_kg) }}</strong></td>
+          </tr>
+          {% else %}
+          <tr><td colspan="6">No deliveries recorded yet.</td></tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </div>
+
+  <div class="card">
+    <div class="card-header">
+      <h2>M-Pesa Daraja Transactions (STK &amp; B2C)</h2>
+      <a href="{{ url_for('ussd_tester') }}" class="btn btn-secondary btn-sm">Open USSD Simulator</a>
+    </div>
+    <div class="table-wrap">
+      <table>
+        <thead>
+          <tr>
+            <th>Ref</th>
+            <th>Type</th>
+            <th>Grower</th>
+            <th class="num">Amount (KES)</th>
+            <th>Status</th>
+            <th>Action</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for tx in recent_mpesa %}
+          <tr>
+            <td class="mono">{{ tx.internal_ref }}<br /><small>{{ tx.mpesa_receipt or "—" }}</small></td>
+            <td><span class="badge {% if tx.tx_type == 'DEPOSIT_STK' %}badge-blue{% else %}badge-gold{% endif %}">{{ tx.tx_type }}</span></td>
+            <td>{{ tx.farmer.grower_number }}</td>
+            <td class="num">{{ "{:,.2f}".format(tx.amount_kes) }}</td>
+            <td>
+              <span class="badge {% if tx.status == 'COMPLETED' %}badge-green{% elif tx.status == 'PENDING' %}badge-gold{% else %}badge-red{% endif %}">
+                {{ tx.status }}
+              </span>
+            </td>
+            <td>
+              {% if tx.status == 'PENDING' %}
+              <div class="btn-row">
+                <form method="post" action="{{ url_for('admin_simulate_mpesa', tx_id=tx.id) }}">
+                  <input type="hidden" name="outcome" value="success" />
+                  <button class="btn btn-primary btn-sm" type="submit">Pass</button>
+                </form>
+                <form method="post" action="{{ url_for('admin_simulate_mpesa', tx_id=tx.id) }}">
+                  <input type="hidden" name="outcome" value="fail" />
+                  <button class="btn btn-danger btn-sm" type="submit">Fail</button>
+                </form>
+              </div>
+              {% else %}
+              <small style="color:var(--slate-500);">Settled</small>
+              {% endif %}
+            </td>
+          </tr>
+          {% else %}
+          <tr><td colspan="6">No M-Pesa transactions yet. Test deposits or withdrawals in the USSD Simulator.</td></tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </div>
+</div>
+
+<div class="card">
+  <div class="card-header">
+    <h2>Double-Entry Wallet Ledger (Exact Coin Audit Trail)</h2>
+    <a href="{{ url_for('sacco_rules') }}" class="btn btn-secondary btn-sm">SACCO Settlements</a>
+  </div>
+  <div class="table-wrap">
+    <table>
+      <thead>
+        <tr>
+          <th>Timestamp (EAT)</th>
+          <th>Grower</th>
+          <th>Entry Type</th>
+          <th>Reference / M-Pesa</th>
+          <th class="num">Before (KES)</th>
+          <th class="num">Amount (KES)</th>
+          <th class="num">After (KES)</th>
+          <th>Description</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for row in recent_ledger %}
+        <tr>
+          <td class="mono">{{ row.timestamp.strftime('%Y-%m-%d %H:%M') }}</td>
+          <td><strong>{{ row.farmer.grower_number }}</strong></td>
+          <td>
+            <span class="badge {% if row.direction == 'CREDIT' %}badge-green{% else %}badge-red{% endif %}">
+              {{ row.entry_type }}
+            </span>
+          </td>
+          <td class="mono">{{ row.reference_code }}{% if row.mpesa_receipt %}<br /><small>{{ row.mpesa_receipt }}</small>{% endif %}</td>
+          <td class="num">{{ "{:,.2f}".format(row.balance_before) }}</td>
+          <td class="num"><strong>{% if row.direction == 'CREDIT' %}+{% else %}-{% endif %}{{ "{:,.2f}".format(row.amount_kes) }}</strong></td>
+          <td class="num">{{ "{:,.2f}".format(row.balance_after) }}</td>
+          <td>{{ row.description }}</td>
+        </tr>
+        {% else %}
+        <tr><td colspan="8">No ledger entries recorded yet.</td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+{% endblock %}

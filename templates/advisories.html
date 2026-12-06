@@ -1,0 +1,250 @@
+{% extends "base.html" %}
+{% block title %}SMS Advisories & Holidays{% endblock %}
+{% block page_title %}Official KTDA / SACCO Bilingual SMS Broadcasts &amp; Holiday Scheduler{% endblock %}
+{% block page_subtitle %}Single-page Safaricom/KTDA-style notifications (&le;160 chars) in English (EN) and Kenyan Kiswahili (SW){% endblock %}
+
+{% block content %}
+<div class="grid-asym">
+  <div class="card">
+    <div class="card-header">
+      <h2>Compose Official Bilingual Advisory</h2>
+      <span class="badge badge-green">Strict &le;160 Chars</span>
+    </div>
+    <div class="card-body">
+      <div class="form-group">
+        <label for="preset_picker">Load Official KTDA / SACCO Template</label>
+        <select id="preset_picker">
+          <option value="">-- Choose a weather, crop, holiday or service template --</option>
+          {% for tpl in templates %}
+          <option value="{{ tpl.id }}"
+                  data-category="{{ tpl.category }}"
+                  data-title="{{ tpl.title }}"
+                  data-en="{{ tpl.body_en }}"
+                  data-sw="{{ tpl.body_sw }}">
+            [{{ tpl.category }}] {{ tpl.title }}
+          </option>
+          {% endfor %}
+        </select>
+      </div>
+
+      <form method="post" action="{{ url_for('advisories') }}">
+        <div class="form-grid">
+          <div class="form-group">
+            <label>Advisory Title</label>
+            <input type="text" id="adv_title" name="title" value="KTDA Official Advisory" required />
+          </div>
+          <div class="form-group">
+            <label>Category</label>
+            <select id="adv_category" name="category">
+              <option value="WEATHER">Weather Safety Alert</option>
+              <option value="CROP_ADVISORY">Crop / Plucking / Fertilizer</option>
+              <option value="HOLIDAY">Kenyan Public Holiday</option>
+              <option value="SERVICE_UPDATE">SACCO / Factory Update</option>
+            </select>
+          </div>
+        </div>
+
+        <div class="form-group">
+          <div style="display:flex; justify-content:space-between;">
+            <label for="body_en">English SMS (Sent to EN Growers)</label>
+            <span id="cnt_en" class="char-counter">0 / 160 chars</span>
+          </div>
+          <textarea id="body_en" name="body_en" rows="3" maxlength="160" data-sms-counter="cnt_en" required
+                    placeholder="Concise institutional English SMS (<=160 chars)..."></textarea>
+        </div>
+
+        <div class="form-group">
+          <div style="display:flex; justify-content:space-between;">
+            <label for="body_sw">Kiswahili SMS (Sent to SW Growers)</label>
+            <span id="cnt_sw" class="char-counter">0 / 160 chars</span>
+          </div>
+          <textarea id="body_sw" name="body_sw" rows="3" maxlength="160" data-sms-counter="cnt_sw" required
+                    placeholder="Ujumbe rasmi wa Kiswahili (<=160 herufi)..."></textarea>
+        </div>
+
+        <div class="form-grid">
+          <div class="form-group">
+            <label>Recipients</label>
+            <select id="target_type" name="target_type">
+              <option value="ALL">All Active Growers</option>
+              <option value="CENTER">Specific Buying Center</option>
+              <option value="FARMER">Single Grower</option>
+            </select>
+          </div>
+          <div class="form-group" id="center_wrap" style="display:none;">
+            <label>Buying Center</label>
+            <select name="buying_center_id">
+              {% for bc in buying_centers %}
+              <option value="{{ bc.id }}">{{ bc.name }} ({{ bc.code }})</option>
+              {% endfor %}
+            </select>
+          </div>
+          <div class="form-group" id="farmer_wrap" style="display:none;">
+            <label>Grower</label>
+            <select name="farmer_id">
+              {% for f in farmers %}
+              <option value="{{ f.id }}">{{ f.grower_number }} — {{ f.full_name }} ({{ f.preferred_lang }})</option>
+              {% endfor %}
+            </select>
+          </div>
+        </div>
+
+        <div class="form-group">
+          <label>Optional: Schedule Date/Time (EAT) for APScheduler</label>
+          <input type="datetime-local" name="scheduled_for" />
+        </div>
+
+        <div class="btn-row">
+          <button type="submit" name="action" value="send_now" class="btn btn-primary">Send Bilingual Broadcast Now</button>
+          <button type="submit" name="action" value="schedule_later" class="btn btn-secondary">Schedule Advisory</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <div>
+    <div class="card">
+      <div class="card-header">
+        <h2>APScheduler — Automated Kenyan Public Holidays</h2>
+        <div class="btn-row">
+          <form method="post" action="{{ url_for('advisories') }}">
+            <input type="hidden" name="action" value="run_holiday_check" />
+            <button type="submit" class="btn btn-secondary btn-sm">Check Today's Holiday</button>
+          </form>
+          <form method="post" action="{{ url_for('advisories') }}">
+            <input type="hidden" name="action" value="run_due_scheduled" />
+            <button type="submit" class="btn btn-secondary btn-sm">Run Due Scheduled</button>
+          </form>
+        </div>
+      </div>
+      <div class="card-body" style="padding-bottom:8px;">
+        {% if jobs %}
+          <div style="font-size:12px; color:var(--tea-800); margin-bottom:10px;">
+            <strong>Active Background Jobs:</strong>
+            {% for j in jobs %}
+              <span class="badge badge-green">{{ j.id }} &rarr; {{ j.next_run }}</span>
+            {% endfor %}
+          </div>
+        {% endif %}
+      </div>
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr><th>Holiday</th><th>Date</th><th>EN / SW Preview (&le;160 chars)</th><th>Test</th></tr>
+          </thead>
+          <tbody>
+            {% for h in holidays %}
+            <tr>
+              <td><strong>{{ h.name }}</strong></td>
+              <td class="mono">{{ "%02d"|format(h.day) }}/{{ "%02d"|format(h.month) }}</td>
+              <td style="font-size:11.5px;">
+                <strong>EN ({{ h.message_en|length }}):</strong> {{ h.message_en }}<br />
+                <strong>SW ({{ h.message_sw|length }}):</strong> {{ h.message_sw }}
+              </td>
+              <td>
+                <form method="post" action="{{ url_for('advisories') }}">
+                  <input type="hidden" name="action" value="send_holiday_test" />
+                  <input type="hidden" name="holiday_id" value="{{ h.id }}" />
+                  <button type="submit" class="btn btn-secondary btn-sm">Send</button>
+                </form>
+              </td>
+            </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    </div>
+
+    {% if scheduled %}
+    <div class="card">
+      <div class="card-header"><h2>Scheduled Advisories Queue</h2></div>
+      <div class="table-wrap">
+        <table>
+          <thead><tr><th>Title</th><th>Scheduled (EAT)</th><th>Status</th><th class="num">Sent</th></tr></thead>
+          <tbody>
+            {% for s in scheduled %}
+            <tr>
+              <td><strong>{{ s.title }}</strong> <span class="badge badge-slate">{{ s.category }}</span></td>
+              <td class="mono">{{ s.scheduled_for.strftime('%Y-%m-%d %H:%M') }}</td>
+              <td><span class="badge {% if s.status == 'SENT' %}badge-green{% else %}badge-gold{% endif %}">{{ s.status }}</span></td>
+              <td class="num">{{ s.sent_count }}</td>
+            </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    </div>
+    {% endif %}
+  </div>
+</div>
+
+<div class="card">
+  <div class="card-header">
+    <h2>SMS Outbox Audit Log (Africa's Talking Gateway)</h2>
+    <span class="badge badge-blue">Latest 40 Messages</span>
+  </div>
+  <div class="table-wrap">
+    <table>
+      <thead>
+        <tr>
+          <th>Time (EAT)</th>
+          <th>Recipient</th>
+          <th>Category / Lang</th>
+          <th>Message Text</th>
+          <th class="num">Chars</th>
+          <th>Status</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for s in sms_logs %}
+        <tr>
+          <td class="mono">{{ s.created_at.strftime('%d/%m %H:%M') }}</td>
+          <td class="mono">{{ s.phone_number }}</td>
+          <td><span class="badge badge-slate">{{ s.category }}</span> <span class="badge badge-blue">{{ s.lang }}</span></td>
+          <td class="mono" style="font-size:12px;">{{ s.message }}</td>
+          <td class="num"><span class="badge {% if s.char_count <= 160 %}badge-green{% else %}badge-red{% endif %}">{{ s.char_count }}/160</span></td>
+          <td><span class="badge {% if s.status in ('SENT', 'SIMULATED') %}badge-green{% else %}badge-red{% endif %}">{{ s.status }} ({{ s.provider_mode }})</span></td>
+        </tr>
+        {% else %}
+        <tr><td colspan="6">No SMS dispatched yet.</td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+  const picker = document.getElementById("preset_picker");
+  const titleEl = document.getElementById("adv_title");
+  const catEl = document.getElementById("adv_category");
+  const enEl = document.getElementById("body_en");
+  const swEl = document.getElementById("body_sw");
+  const targetType = document.getElementById("target_type");
+  const centerWrap = document.getElementById("center_wrap");
+  const farmerWrap = document.getElementById("farmer_wrap");
+
+  if (picker) {
+    picker.addEventListener("change", () => {
+      const opt = picker.options[picker.selectedIndex];
+      if (!opt || !opt.value) return;
+      titleEl.value = opt.getAttribute("data-title") || "";
+      catEl.value = opt.getAttribute("data-category") || "CROP_ADVISORY";
+      enEl.value = opt.getAttribute("data-en") || "";
+      swEl.value = opt.getAttribute("data-sw") || "";
+      enEl.dispatchEvent(new Event("input"));
+      swEl.dispatchEvent(new Event("input"));
+    });
+  }
+
+  if (targetType) {
+    const syncTarget = () => {
+      centerWrap.style.display = targetType.value === "CENTER" ? "flex" : "none";
+      farmerWrap.style.display = targetType.value === "FARMER" ? "flex" : "none";
+    };
+    targetType.addEventListener("change", syncTarget);
+    syncTarget();
+  }
+</script>
+{% endblock %}

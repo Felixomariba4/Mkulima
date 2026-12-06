@@ -1,0 +1,199 @@
+{% extends "base.html" %}
+{% block title %}Green Leaf Weighing{% endblock %}
+{% block page_title %}Green Leaf Weighing &amp; Hardcopy-Equivalent Receipts{% endblock %}
+{% block page_subtitle %}Record buying center leaf deliveries and dispatch instant single-page SMS receipts (&le;160 chars){% endblock %}
+
+{% block content %}
+<div class="policy-banner">
+  <strong>Strict Balance Visibility Rule:</strong> Daily green leaf weighing SMS receipts mirror the physical KTDA hardcopy slip
+  (receipt ref, date/time, buying center, grower number, gross/tare/deduction/net kg) and <strong>NEVER</strong> include monthly kilo totals,
+  wallet balances, or estimated KES earnings. Farmers view balances exclusively on demand via USSD ({{ ussd_code }}).
+</div>
+
+<div class="grid-asym">
+  <div>
+    <div class="card">
+      <div class="card-header">
+        <h2>Record Daily Leaf Delivery</h2>
+      </div>
+      <div class="card-body">
+        <form method="post" action="{{ url_for('leaf_sales') }}">
+          <input type="hidden" name="action" value="record_delivery" />
+
+          <div class="form-group">
+            <label for="farmer_id">Tea Grower</label>
+            <select id="farmer_id" name="farmer_id" required>
+              {% for f in farmers %}
+              <option value="{{ f.id }}" data-grower="{{ f.grower_number }}" data-lang="{{ f.preferred_lang }}">
+                {{ f.grower_number }} — {{ f.full_name }} ({{ f.preferred_lang }})
+              </option>
+              {% endfor %}
+            </select>
+          </div>
+
+          <div class="form-group">
+            <label for="buying_center_id">Buying Center</label>
+            <select id="buying_center_id" name="buying_center_id" required>
+              {% for bc in buying_centers %}
+              <option value="{{ bc.id }}">{{ bc.name }} — {{ bc.code }}</option>
+              {% endfor %}
+            </select>
+          </div>
+
+          <div class="form-grid">
+            <div class="form-group">
+              <label for="gross_kg">Gross Weight (kg)</label>
+              <input type="number" step="0.01" min="0.1" id="gross_kg" name="gross_kg" value="48.50" required />
+            </div>
+            <div class="form-group">
+              <label for="tare_kg">Tare / Basket (kg)</label>
+              <input type="number" step="0.01" min="0" id="tare_kg" name="tare_kg" value="1.50" required />
+            </div>
+            <div class="form-group">
+              <label for="reject_kg">Reject / Deduct (kg)</label>
+              <input type="number" step="0.01" min="0" id="reject_kg" name="reject_kg" value="0.00" required />
+            </div>
+          </div>
+
+          <div style="display:flex; justify-content:space-between; align-items:center; padding:10px 12px; background:var(--tea-50); border-radius:6px; margin-bottom:12px;">
+            <span style="font-weight:600; color:var(--tea-900);">Calculated Net Weight</span>
+            <span id="net_kg_display" style="font-size:18px; font-weight:800; color:var(--tea-800);">47.00 kg</span>
+          </div>
+
+          <div class="form-group">
+            <label for="leaf_grade_note">Quality / Clerk Note</label>
+            <input type="text" id="leaf_grade_note" name="leaf_grade_note" value="Two leaves & a bud" />
+          </div>
+
+          <div style="margin-bottom:12px;">
+            <div style="display:flex; justify-content:space-between;">
+              <label>Hardcopy SMS Receipt Preview</label>
+              <span id="hardcopy_sms_chars" class="char-counter">0 / 160 chars</span>
+            </div>
+            <div id="hardcopy_sms_preview" class="receipt-preview"></div>
+          </div>
+
+          <button type="submit" class="btn btn-primary" style="width:100%;">
+            Save Slip &amp; Send Hardcopy SMS Receipt
+          </button>
+        </form>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="card-header">
+        <h2>Register New Tea Grower</h2>
+      </div>
+      <div class="card-body">
+        <form method="post" action="{{ url_for('leaf_sales') }}">
+          <input type="hidden" name="action" value="register_farmer" />
+          <div class="form-grid">
+            <div class="form-group">
+              <label>Grower Number</label>
+              <input type="text" name="grower_number" placeholder="KTDA-004120" required />
+            </div>
+            <div class="form-group">
+              <label>Full Name</label>
+              <input type="text" name="full_name" placeholder="Jane Njeri Kamau" required />
+            </div>
+          </div>
+          <div class="form-grid">
+            <div class="form-group">
+              <label>Kenyan Phone (+2547...)</label>
+              <input type="text" name="phone_number" placeholder="+254712345699" required />
+            </div>
+            <div class="form-group">
+              <label>National ID</label>
+              <input type="text" name="national_id" placeholder="29871234" />
+            </div>
+          </div>
+          <div class="form-grid">
+            <div class="form-group">
+              <label>Buying Center</label>
+              <select name="buying_center_id" required>
+                {% for bc in buying_centers %}
+                <option value="{{ bc.id }}">{{ bc.name }}</option>
+                {% endfor %}
+              </select>
+            </div>
+            <div class="form-group">
+              <label>SMS / USSD Language</label>
+              <select name="preferred_lang">
+                <option value="SW">Kiswahili (SW)</option>
+                <option value="EN">English (EN)</option>
+              </select>
+            </div>
+            <div class="form-group">
+              <label>Initial 4-Digit USSD PIN</label>
+              <input type="text" name="pin" maxlength="4" pattern="[0-9]{4}" placeholder="1234" required />
+            </div>
+          </div>
+          <button type="submit" class="btn btn-secondary" style="width:100%;">Register Grower</button>
+        </form>
+      </div>
+    </div>
+  </div>
+
+  <div class="card">
+    <div class="card-header">
+      <h2>Weighing Register &amp; Dispatched Hardcopy SMS Receipts</h2>
+      <span class="badge badge-green">Latest 30 Slips</span>
+    </div>
+    <div class="table-wrap">
+      <table>
+        <thead>
+          <tr>
+            <th>Receipt &amp; Time</th>
+            <th>Grower / Center</th>
+            <th class="num">Gross</th>
+            <th class="num">Tare</th>
+            <th class="num">Ded</th>
+            <th class="num">Net kg</th>
+            <th>Settlement</th>
+            <th>Hardcopy SMS Sent</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for d in deliveries %}
+          {% set log = sms_map.get(d.sms_log_id) %}
+          <tr>
+            <td class="mono">
+              <strong>{{ d.receipt_no }}</strong><br />
+              <small style="color:var(--slate-500);">{{ d.delivery_time.strftime('%d/%m/%y %H:%M') }}</small>
+            </td>
+            <td>
+              <strong>{{ d.farmer.grower_number }}</strong> ({{ d.farmer.preferred_lang }})<br />
+              <small>{{ d.farmer.full_name }} &middot; {{ d.buying_center.name }}</small>
+            </td>
+            <td class="num">{{ "%.2f"|format(d.gross_kg) }}</td>
+            <td class="num">{{ "%.2f"|format(d.tare_kg) }}</td>
+            <td class="num">{{ "%.2f"|format(d.reject_kg) }}</td>
+            <td class="num"><strong>{{ "%.2f"|format(d.net_kg) }}</strong></td>
+            <td>
+              {% if d.monthly_settlement_run_id %}
+                <span class="badge badge-green">Monthly Settled</span>
+              {% else %}
+                <span class="badge badge-gold">Unsettled</span>
+              {% endif %}
+              {% if d.bonus_settlement_run_id %}
+                <br /><span class="badge badge-blue" style="margin-top:3px;">Bonus Settled</span>
+              {% endif %}
+            </td>
+            <td style="max-width:290px;">
+              {% if log %}
+                <div class="mono" style="font-size:11.5px; color:var(--slate-700);">{{ log.message }}</div>
+                <small style="color:var(--tea-700);">{{ log.char_count }}/160 chars &middot; {{ log.status }}</small>
+              {% else %}
+                <span class="badge badge-slate">Seeded Slip</span>
+              {% endif %}
+            </td>
+          </tr>
+          {% else %}
+          <tr><td colspan="8">No leaf deliveries yet.</td></tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </div>
+</div>
+{% endblock %}

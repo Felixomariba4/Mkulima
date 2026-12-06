@@ -1,0 +1,268 @@
+{% extends "base.html" %}
+{% block title %}USSD Simulator{% endblock %}
+{% block page_title %}In-Browser Farmer USSD Simulator ({{ ussd_code }}){% endblock %}
+{% block page_subtitle %}Test live bilingual (EN/SW) Africa's Talking USSD flows, M-Pesa STK Push deposits, and B2C withdrawals/reversals{% endblock %}
+
+{% block content %}
+<div class="grid-asym">
+  <div>
+    <div class="card">
+      <div class="card-header">
+        <h2>Select Grower Handset</h2>
+      </div>
+      <div class="card-body">
+        <div class="form-group">
+          <label for="sim_farmer">Simulated Farmer Phone</label>
+          <select id="sim_farmer">
+            {% for f in farmers %}
+            <option value="{{ f.phone_number }}" data-pin="{{ demo_pins.get(f.grower_number, '1234') }}">
+              {{ f.grower_number }} — {{ f.full_name }} ({{ f.phone_number }} | {{ f.preferred_lang }} | PIN: {{ demo_pins.get(f.grower_number, '****') }})
+            </option>
+            {% endfor %}
+          </select>
+        </div>
+
+        <div class="phone-frame">
+          <div class="phone-speaker"></div>
+          <div class="phone-status">
+            <span>Safaricom KE 3G</span>
+            <span id="sim_phone_label">{{ farmers[0].phone_number if farmers else '' }}</span>
+          </div>
+
+          <div id="ussd_screen" class="ussd-screen">Press "Dial {{ ussd_code }}" to start a live farmer USSD session.</div>
+
+          <div class="ussd-input-row">
+            <input type="text" id="ussd_reply" placeholder="Reply e.g. 98, 1234, 1, 500..." disabled />
+            <button type="button" id="btn_send_ussd" class="btn btn-primary" disabled>Send</button>
+          </div>
+
+          <div class="btn-row" style="margin-top:10px; justify-content:space-between;">
+            <button type="button" id="btn_dial" class="btn btn-gold btn-sm">Dial {{ ussd_code }}</button>
+            <button type="button" id="btn_reset" class="btn btn-secondary btn-sm">End / Reset</button>
+          </div>
+
+          <div style="margin-top:10px; font-size:11px; color:#9ec7b6;">
+            AT Webhook Path: <span id="ussd_path_trace" class="mono">(idle)</span>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div>
+    <div class="card">
+      <div class="card-header">
+        <h2>Live Grower Account Snapshot</h2>
+        <button type="button" id="btn_refresh_inspector" class="btn btn-secondary btn-sm">Refresh</button>
+      </div>
+      <div class="card-body" id="inspector_summary">
+        Loading grower snapshot...
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="card-header">
+        <h2>M-Pesa Daraja Callback Simulator (STK &amp; B2C)</h2>
+        <span class="badge badge-gold">Mock Webhook Tester</span>
+      </div>
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>Ref</th>
+              <th>Type</th>
+              <th class="num">Amount</th>
+              <th>Status</th>
+              <th>Simulate Callback</th>
+            </tr>
+          </thead>
+          <tbody id="inspector_mpesa">
+            <tr><td colspan="5">No transactions yet.</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="card-header">
+        <h2>Farmer Handset SMS Inbox (&le;160 chars)</h2>
+      </div>
+      <div class="card-body" id="inspector_sms">
+        No SMS received yet.
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+  const farmerSelect = document.getElementById("sim_farmer");
+  const phoneLabel = document.getElementById("sim_phone_label");
+  const screenEl = document.getElementById("ussd_screen");
+  const replyInput = document.getElementById("ussd_reply");
+  const btnSend = document.getElementById("btn_send_ussd");
+  const btnDial = document.getElementById("btn_dial");
+  const btnReset = document.getElementById("btn_reset");
+  const pathTrace = document.getElementById("ussd_path_trace");
+  const btnRefresh = document.getElementById("btn_refresh_inspector");
+
+  let sessionId = "";
+  let textHistory = [];
+  let sessionActive = false;
+
+  function currentPhone() {
+    return farmerSelect.value;
+  }
+
+  async function refreshInspector() {
+    const phone = currentPhone();
+    phoneLabel.textContent = phone;
+    const res = await fetch(`/admin/ussd-inspector?phone=${encodeURIComponent(phone)}`);
+    if (!res.ok) return;
+    const data = await res.json();
+    if (!data.found) return;
+
+    const f = data.farmer;
+    document.getElementById("inspector_summary").innerHTML = `
+      <div class="kpi-grid" style="margin-bottom:0;">
+        <div class="kpi-card" style="padding:10px 12px;">
+          <div class="kpi-label">Grower &amp; Lang</div>
+          <div class="kpi-value" style="font-size:15px;">${f.grower_number} <span class="badge badge-blue">${f.preferred_lang}</span></div>
+          <div class="kpi-sub">${f.full_name}</div>
+        </div>
+        <div class="kpi-card" style="padding:10px 12px;">
+          <div class="kpi-label">Withdrawable Wallet</div>
+          <div class="kpi-value" style="font-size:17px;">KES ${f.withdrawable_balance_kes}</div>
+          <div class="kpi-sub">Shares: KES ${f.sacco_shares_kes}</div>
+        </div>
+        <div class="kpi-card" style="padding:10px 12px;">
+          <div class="kpi-label">Month Leaf &amp; Credits</div>
+          <div class="kpi-value" style="font-size:15px;">${f.month_net_kg} kg</div>
+          <div class="kpi-sub">Inputs: KES ${f.input_balance_kes} | Loans: KES ${f.loan_balance_kes}</div>
+        </div>
+      </div>
+    `;
+
+    const mpesaBody = document.getElementById("inspector_mpesa");
+    if (!data.mpesa_txs.length) {
+      mpesaBody.innerHTML = `<tr><td colspan="5">No M-Pesa STK/B2C transactions yet. Try Option 2 (Withdraw) or Option 3 (Deposit) on USSD.</td></tr>`;
+    } else {
+      mpesaBody.innerHTML = data.mpesa_txs.map((t) => {
+        const badgeClass = t.status === "COMPLETED" ? "badge-green" : (t.status === "PENDING" ? "badge-gold" : "badge-red");
+        const actions = t.status === "PENDING"
+          ? `<div class="btn-row">
+               <button class="btn btn-primary btn-sm" onclick="simulateMpesa(${t.id}, 'success')">Pass Callback</button>
+               <button class="btn btn-danger btn-sm" onclick="simulateMpesa(${t.id}, 'fail')">Fail${t.tx_type === 'WITHDRAWAL_B2C' ? ' &amp; Reverse' : ''}</button>
+             </div>`
+          : `<span class="mono" style="font-size:11.5px;">${t.mpesa_receipt || t.status}</span>`;
+        return `
+          <tr>
+            <td class="mono">${t.internal_ref}<br/><small>${t.created_at}</small></td>
+            <td><span class="badge ${t.tx_type === 'DEPOSIT_STK' ? 'badge-blue' : 'badge-gold'}">${t.tx_type}</span></td>
+            <td class="num">KES ${t.amount_kes}</td>
+            <td><span class="badge ${badgeClass}">${t.status}</span></td>
+            <td>${actions}</td>
+          </tr>
+        `;
+      }).join("");
+    }
+
+    const smsWrap = document.getElementById("inspector_sms");
+    if (!data.sms_inbox.length) {
+      smsWrap.innerHTML = `<small style="color:var(--slate-500);">No SMS delivered to this handset yet.</small>`;
+    } else {
+      smsWrap.innerHTML = data.sms_inbox.map((s) => `
+        <div class="sms-bubble">
+          <div class="sms-bubble-meta">
+            <span><strong>${s.category}</strong> (${s.lang})</span>
+            <span>${s.char_count}/160 chars &middot; ${s.created_at}</span>
+          </div>
+          <div class="mono" style="font-size:12px;">${s.message}</div>
+        </div>
+      `).join("");
+    }
+  }
+
+  async function simulateMpesa(txId, outcome) {
+    const res = await fetch(`/admin/mpesa/${txId}/simulate`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json", "X-Requested-With": "XMLHttpRequest" },
+      body: JSON.stringify({ outcome }),
+    });
+    if (res.ok) {
+      await refreshInspector();
+    }
+  }
+
+  async function sendUssdStep(inputVal = null) {
+    if (inputVal !== null) {
+      textHistory.push(inputVal);
+    }
+    const textPayload = textHistory.join("*");
+    pathTrace.textContent = textPayload === "" ? "(dial)" : textPayload;
+
+    const form = new URLSearchParams();
+    form.set("sessionId", sessionId);
+    form.set("serviceCode", "{{ ussd_code }}");
+    form.set("phoneNumber", currentPhone());
+    form.set("text", textPayload);
+
+    const res = await fetch("/api/ussd", {
+      method: "POST",
+      headers: { "Content-Type": "application/x-www-form-urlencoded" },
+      body: form.toString(),
+    });
+    const raw = await res.text();
+    const isCon = raw.startsWith("CON ");
+    const cleanText = raw.replace(/^(CON|END)\s+/, "");
+    screenEl.textContent = cleanText;
+
+    sessionActive = isCon;
+    replyInput.disabled = !isCon;
+    btnSend.disabled = !isCon;
+    replyInput.value = "";
+    if (isCon) replyInput.focus();
+
+    await refreshInspector();
+  }
+
+  btnDial.addEventListener("click", () => {
+    sessionId = "SIM-" + Date.now();
+    textHistory = [];
+    sendUssdStep(null);
+  });
+
+  btnSend.addEventListener("click", () => {
+    if (!sessionActive) return;
+    const val = replyInput.value.trim();
+    if (!val) return;
+    sendUssdStep(val);
+  });
+
+  replyInput.addEventListener("keydown", (e) => {
+    if (e.key === "Enter") {
+      e.preventDefault();
+      btnSend.click();
+    }
+  });
+
+  btnReset.addEventListener("click", () => {
+    sessionActive = false;
+    textHistory = [];
+    replyInput.value = "";
+    replyInput.disabled = true;
+    btnSend.disabled = true;
+    pathTrace.textContent = "(idle)";
+    screenEl.textContent = 'Session closed. Press "Dial {{ ussd_code }}" to start again.';
+  });
+
+  farmerSelect.addEventListener("change", () => {
+    btnReset.click();
+    refreshInspector();
+  });
+
+  btnRefresh.addEventListener("click", refreshInspector);
+  refreshInspector();
+</script>
+{% endblock %}

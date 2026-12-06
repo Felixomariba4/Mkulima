@@ -1,0 +1,148 @@
+{% extends "base.html" %}
+{% block title %}Factory Production &amp; Out-Turn{% endblock %}
+{% block page_title %}Factory Weighbridge &amp; Made-Tea Out-Turn Reconciliation{% endblock %}
+
+{% block content %}
+<div class="kpi-grid">
+  <div class="kpi-card">
+    <div class="kpi-label">Factory Green Leaf Received</div>
+    <div class="kpi-value">{{ "%.2f"|format(totals.factory_gl) }} kg</div>
+    <div class="kpi-sub">Buying Center Total: {{ "%.2f"|format(totals.bc_gl) }} kg</div>
+  </div>
+  <div class="kpi-card">
+    <div class="kpi-label">Cumulative Leaf Variance</div>
+    <div class="kpi-value">{{ "%+.2f"|format(totals.variance) }} kg</div>
+    <div class="kpi-sub">Factory Weighbridge minus Buying Centers</div>
+  </div>
+  <div class="kpi-card">
+    <div class="kpi-label">Total Made Tea Produced</div>
+    <div class="kpi-value">{{ "%.2f"|format(totals.made_tea) }} kg</div>
+    <div class="kpi-sub">All CTC &amp; Orthodox Grades</div>
+  </div>
+  <div class="kpi-card">
+    <div class="kpi-label">Weighted Out-Turn Ratio</div>
+    <div class="kpi-value">{{ "%.2f"|format(totals.avg_out_turn) }}%</div>
+    <div class="kpi-sub">KTDA Target Benchmark: 21.5% – 23.5%</div>
+  </div>
+</div>
+
+<div class="card">
+  <div class="card-header">
+    <h3>Record Daily Factory Weighbridge &amp; Grade Out-Turn</h3>
+    <span class="badge badge-green">Auto Buying Center Reconciliation</span>
+  </div>
+  <div class="card-body">
+    <form method="post" action="{{ url_for('factory') }}">
+      <div class="form-grid-3">
+        <div class="form-group">
+          <label for="production_date">Production Date</label>
+          <input type="date" id="production_date" name="production_date" value="{{ today_str }}" required>
+        </div>
+        <div class="form-group">
+          <label for="factory_green_leaf_kg">Factory Weighbridge Green Leaf (kg)</label>
+          <input type="number" step="0.1" min="0.1" id="factory_green_leaf_kg" name="factory_green_leaf_kg" placeholder="e.g. 345.0" required>
+        </div>
+        <div class="form-group">
+          <label>Buying Centers Total (Selected Date)</label>
+          <div id="live_bc_reconcile" style="padding:9px 12px; background:#f2f6f4; border-radius:7px; font-weight:700; color:var(--tea-deep);">
+            {{ "%.2f"|format(today_bc_total) }} kg
+          </div>
+        </div>
+
+        <div class="form-group">
+          <label for="ctc_bp1_kg">CTC BP1 Grade (kg)</label>
+          <input type="number" step="0.1" min="0" id="ctc_bp1_kg" name="ctc_bp1_kg" value="0">
+        </div>
+        <div class="form-group">
+          <label for="ctc_pf1_kg">CTC PF1 Grade (kg)</label>
+          <input type="number" step="0.1" min="0" id="ctc_pf1_kg" name="ctc_pf1_kg" value="0">
+        </div>
+        <div class="form-group">
+          <label for="ctc_pd_kg">CTC PD Grade (kg)</label>
+          <input type="number" step="0.1" min="0" id="ctc_pd_kg" name="ctc_pd_kg" value="0">
+        </div>
+        <div class="form-group">
+          <label for="ctc_d1_kg">CTC D1 / Dust Grade (kg)</label>
+          <input type="number" step="0.1" min="0" id="ctc_d1_kg" name="ctc_d1_kg" value="0">
+        </div>
+        <div class="form-group">
+          <label for="orthodox_kg">Orthodox Tea Grade (kg)</label>
+          <input type="number" step="0.1" min="0" id="orthodox_kg" name="orthodox_kg" value="0">
+        </div>
+        <div class="form-group">
+          <label for="other_grades_kg">Other / Secondary Grades (kg)</label>
+          <input type="number" step="0.1" min="0" id="other_grades_kg" name="other_grades_kg" value="0">
+        </div>
+
+        <div class="form-group">
+          <label>Computed Total Made Tea</label>
+          <div id="live_made_tea_kg" style="padding:9px 12px; background:var(--tea-soft); border-radius:7px; font-weight:700; color:var(--tea-deep);">
+            0.00 kg
+          </div>
+        </div>
+        <div class="form-group">
+          <label>Computed Out-Turn Ratio</label>
+          <div id="live_out_turn_pct" style="padding:9px 12px; background:var(--gold-soft); border-radius:7px; font-weight:700; color:#825709;">
+            0.00%
+          </div>
+        </div>
+        <div class="form-group">
+          <label for="remarks">Factory Production Remarks</label>
+          <input type="text" id="remarks" name="remarks" placeholder="Withering, moisture, CTC cut remarks">
+        </div>
+      </div>
+      <button type="submit" class="btn btn-primary">Save Production Batch &amp; Reconcile</button>
+    </form>
+  </div>
+</div>
+
+<div class="card">
+  <div class="card-header">
+    <h3>Factory Production &amp; Out-Turn History</h3>
+  </div>
+  <div class="table-wrap">
+    <table>
+      <thead>
+        <tr>
+          <th>Batch</th>
+          <th>Date</th>
+          <th class="num">Factory GL (kg)</th>
+          <th class="num">Centers GL (kg)</th>
+          <th class="num">Variance (kg)</th>
+          <th class="num">BP1</th>
+          <th class="num">PF1</th>
+          <th class="num">PD</th>
+          <th class="num">D1</th>
+          <th class="num">Orthodox</th>
+          <th class="num">Made Tea (kg)</th>
+          <th class="num">Out-Turn %</th>
+          <th>Remarks</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for l in logs %}
+          <tr>
+            <td class="mono"><strong>{{ l.batch_code }}</strong></td>
+            <td class="mono">{{ l.production_date.strftime('%d/%m/%y') }}</td>
+            <td class="num">{{ "%.1f"|format(l.factory_green_leaf_kg) }}</td>
+            <td class="num">{{ "%.1f"|format(l.buying_center_total_kg) }}</td>
+            <td class="num">
+              <span class="badge {% if l.leaf_variance_kg >= 0 %}badge-green{% else %}badge-gold{% endif %}">
+                {{ "%+.1f"|format(l.leaf_variance_kg) }}
+              </span>
+            </td>
+            <td class="num">{{ "%.1f"|format(l.ctc_bp1_kg) }}</td>
+            <td class="num">{{ "%.1f"|format(l.ctc_pf1_kg) }}</td>
+            <td class="num">{{ "%.1f"|format(l.ctc_pd_kg) }}</td>
+            <td class="num">{{ "%.1f"|format(l.ctc_d1_kg) }}</td>
+            <td class="num">{{ "%.1f"|format(l.orthodox_kg) }}</td>
+            <td class="num"><strong>{{ "%.1f"|format(l.total_made_tea_kg) }}</strong></td>
+            <td class="num"><span class="badge badge-blue">{{ "%.2f"|format(l.out_turn_ratio_pct) }}%</span></td>
+            <td>{{ l.remarks }}</td>
+          </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+{% endblock %}

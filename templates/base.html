@@ -1,0 +1,97 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>{% block title %}Admin{% endblock %} — {{ sacco_name }}</title>
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/admin.css') }}" />
+</head>
+<body>
+  <div class="admin-shell">
+    <aside class="sidebar">
+      <div class="brand">
+        <div class="brand-mark">
+          <span class="brand-badge">KT</span>
+          <span>Mkulima SACCO</span>
+        </div>
+        <div class="brand-sub">{{ factory_name }}</div>
+      </div>
+
+      <ul class="nav-list">
+        <li>
+          <a class="nav-link {% if request.endpoint == 'dashboard' %}active{% endif %}" href="{{ url_for('dashboard') }}">
+            Dashboard &amp; Coin Audit
+          </a>
+        </li>
+        <li>
+          <a class="nav-link {% if request.endpoint == 'leaf_sales' %}active{% endif %}" href="{{ url_for('leaf_sales') }}">
+            Green Leaf Weighing
+          </a>
+        </li>
+        <li>
+          <a class="nav-link {% if request.endpoint == 'factory' %}active{% endif %}" href="{{ url_for('factory') }}">
+            Factory Out-Turn
+          </a>
+        </li>
+        <li>
+          <a class="nav-link {% if request.endpoint == 'sacco_rules' %}active{% endif %}" href="{{ url_for('sacco_rules') }}">
+            SACCO Rules &amp; Settlements
+          </a>
+        </li>
+        <li>
+          <a class="nav-link {% if request.endpoint == 'advisories' %}active{% endif %}" href="{{ url_for('advisories') }}">
+            SMS Advisories &amp; Holidays
+          </a>
+        </li>
+        <li>
+          <a class="nav-link {% if request.endpoint == 'ussd_tester' %}active{% endif %}" href="{{ url_for('ussd_tester') }}">
+            USSD Simulator ({{ ussd_code }})
+          </a>
+        </li>
+      </ul>
+
+      <div class="sidebar-footer">
+        <div class="sidebar-user">{{ current_user.full_name }}</div>
+        <div>Role: {{ current_user.role }}</div>
+        <form method="post" action="{{ url_for('logout') }}" style="margin-top: 10px;">
+          <button type="submit" class="btn btn-secondary btn-sm" style="width: 100%;">Sign Out</button>
+        </form>
+        <div class="sidebar-policy">
+          <strong>Zero Farmer Website Policy:</strong> Farmers interact exclusively via USSD ({{ ussd_code }}) &amp; single-page SMS (&le;160 chars).
+        </div>
+      </div>
+    </aside>
+
+    <div class="main-area">
+      <header class="topbar">
+        <div class="topbar-title">
+          <h1>{% block page_title %}Overview{% endblock %}</h1>
+          <p>{% block page_subtitle %}{{ sacco_name }} &middot; {{ factory_name }}{% endblock %}</p>
+        </div>
+        <div class="status-pills">
+          <span class="pill">USSD: {{ ussd_code }}</span>
+          <span class="pill">AT SMS: {{ at_mode }}</span>
+          <span class="pill pill-gold">M-Pesa Daraja: {{ mpesa_mode }}</span>
+        </div>
+      </header>
+
+      <main class="content">
+        {% with messages = get_flashed_messages(with_categories=true) %}
+          {% if messages %}
+            <div class="flash-stack">
+              {% for category, message in messages %}
+                <div class="alert alert-{{ category }}">{{ message }}</div>
+              {% endfor %}
+            </div>
+          {% endif %}
+        {% endwith %}
+
+        {% block content %}{% endblock %}
+      </main>
+    </div>
+  </div>
+
+  <script src="{{ url_for('static', filename='js/admin.js') }}"></script>
+  {% block scripts %}{% endblock %}
+</body>
+</html>
