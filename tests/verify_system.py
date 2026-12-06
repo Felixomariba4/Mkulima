@@ -20,6 +20,7 @@ from models import (
     KenyanHoliday,
     MpesaTransaction,
     SmsLog,
+    SubscriptionInvoice,
     WalletLedger,
     db,
     q_money,
@@ -31,6 +32,12 @@ from services.mpesa_service import (
 )
 from services.scheduler_service import dispatch_due_kenyan_holidays
 from services.settlement_service import execute_settlement
+from services.subscription_service import (
+    calculate_current_usage,
+    generate_monthly_saas_invoice,
+    mark_invoice_paid,
+    update_subscription_plan,
+)
 from services.sms_advisory_service import (
     MAX_SMS_LENGTH,
     build_b2c_reversal_sms,
@@ -269,7 +276,7 @@ def run_all_checks() -> None:
             f"clerk_login got {clerk_login.status_code} -> {clerk_login.location}"
         )
         assert clerk_client.get("/leaf-sales").status_code == 200
-        for forbidden_path in ("/dashboard", "/factory", "/sacco-rules", "/advisories", "/ussd-tester", "/admin/settings/about"):
+        for forbidden_path in ("/dashboard", "/factory", "/sacco-rules", "/advisories", "/ussd-tester", "/admin/settings/about", "/admin/settings/billing"):
             assert clerk_client.get(forbidden_path).status_code == 403, f"clerk should get 403 on {forbidden_path}"
 
         clerk_client.post("/logout")
@@ -278,8 +285,9 @@ def run_all_checks() -> None:
             "/login", data={"username": "manager1", "password": "Manager@2026"}, follow_redirects=False
         )
         assert mgr_login.status_code == 302 and "/dashboard" in (mgr_login.location or "")
-        for allowed_path in ("/dashboard", "/factory", "/sacco-rules", "/advisories", "/ussd-tester"):
+        for allowed_path in ("/dashboard", "/factory", "/sacco-rules", "/advisories", "/ussd-tester", "/admin/settings/billing"):
             assert mgr_client.get(allowed_path).status_code == 200, f"manager should get 200 on {allowed_path}"
+        assert mgr_client.post("/admin/settings/billing", data={"action": "generate_invoice"}).status_code == 403
         for forbidden_path in ("/leaf-sales", "/admin/settings/about"):
             assert mgr_client.get(forbidden_path).status_code == 403, f"manager should get 403 on {forbidden_path}"
 
@@ -287,8 +295,30 @@ def run_all_checks() -> None:
         admin_client = app.test_client()
         admin_client.post("/login", data={"username": "admin", "password": "Admin@2026"}, follow_redirects=True)
         assert admin_client.get("/admin/settings/about").status_code == 200
+        assert admin_client.get("/admin/settings/billing").status_code == 200
 
-        print("ALL 13 VERIFICATION SUITES PASSED SUCCESSFULLY!")
+        # 14. Verify SaaS Per-Farmer / Per-Buying-Center Metering & Billing
+        usage = calculate_current_usage("2026-12")
+        assert usage["active_farmers_count"] == 6 and usage["active_centers_count"] == 3
+        assert usage["estimated_total_kes"] == Decimal("90.00")
+
+        update_subscription_plan("PER_CENTER", Decimal("15.00"), Decimal("4000.00"))
+        center_usage = calculate_current_usage("2026-12")
+        assert center_usage["estimated_total_kes"] == Decimal("12000.00")
+
+        inv = generate_monthly_saas_invoice("2026-12")
+        assert inv.invoice_number == "INV-2026-12" and inv.total_amount_due_kes == Decimal("12000.00")
+        assert inv.status == "UNPAID"
+        try:
+            generate_monthly_saas_invoice("2026-12")
+            raise AssertionError("Duplicate SaaS invoice for same period should fail")
+        except ValueError:
+            pass
+
+        paid_inv = mark_invoice_paid(inv.id, "MPESA-SAAS-DEC26")
+        assert paid_inv.status == "PAID" and paid_inv.payment_reference == "MPESA-SAAS-DEC26"
+
+        print("ALL 14 VERIFICATION SUITES PASSED SUCCESSFULLY!")
         print(f"  - Checked {len(all_sms)} dispatched SMS messages (max length = {max(s.char_count for s in all_sms)}/160 chars)")
         print(f"  - Verified exact Decimal waterfall on SettlementRun {run.run_code}")
         print(f"  - Verified bilingual EN/SW USSD toggles, STK Push credit, B2C payout, and B2C auto-reversal")

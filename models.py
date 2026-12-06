@@ -415,3 +415,33 @@ class ScheduledAdvisory(db.Model):
     sent_at = db.Column(db.DateTime, nullable=True)
 
     target_center = db.relationship("BuyingCenter")
+
+
+class SubscriptionPlan(db.Model):
+    __tablename__ = "subscription_plans"
+
+    id = db.Column(db.Integer, primary_key=True)
+    plan_name = db.Column(db.String(100), nullable=False, default="SaaS Per-Active-Farmer")
+    billing_mode = db.Column(db.String(24), nullable=False, default="PER_FARMER")  # PER_FARMER | PER_CENTER
+    rate_per_farmer_kes = db.Column(db.Numeric(10, 2), nullable=False, default=Decimal("15.00"))
+    rate_per_center_kes = db.Column(db.Numeric(12, 2), nullable=False, default=Decimal("4000.00"))
+    billing_cycle = db.Column(db.String(20), nullable=False, default="MONTHLY")
+    is_active = db.Column(db.Boolean, nullable=False, default=True)
+    updated_at = db.Column(db.DateTime, nullable=False, default=now_eat, onupdate=now_eat)
+
+
+class SubscriptionInvoice(db.Model):
+    __tablename__ = "subscription_invoices"
+
+    id = db.Column(db.Integer, primary_key=True)
+    invoice_number = db.Column(db.String(32), unique=True, nullable=False, index=True)
+    billing_period = db.Column(db.String(16), unique=True, nullable=False, index=True)  # YYYY-MM
+    billing_mode = db.Column(db.String(24), nullable=False)
+    active_farmers_count = db.Column(db.Integer, nullable=False, default=0)
+    active_centers_count = db.Column(db.Integer, nullable=False, default=0)
+    unit_rate_kes = db.Column(db.Numeric(12, 2), nullable=False)
+    total_amount_due_kes = db.Column(db.Numeric(14, 2), nullable=False)
+    status = db.Column(db.String(20), nullable=False, default="UNPAID")  # UNPAID | PAID | OVERDUE
+    payment_reference = db.Column(db.String(64), nullable=True)
+    paid_at = db.Column(db.DateTime, nullable=True)
+    created_at = db.Column(db.DateTime, nullable=False, default=now_eat)

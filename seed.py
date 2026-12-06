@@ -29,6 +29,8 @@ from models import (
     KenyanHoliday,
     SaccoLoan,
     SaccoRuleConfig,
+    SubscriptionInvoice,
+    SubscriptionPlan,
     WalletLedger,
     db,
     now_eat,
@@ -481,6 +483,34 @@ def seed_database() -> None:
                     is_active=True,
                 )
             )
+
+    # 10. Default SaaS Subscription Plan & Sample Invoice
+    if not SubscriptionPlan.query.filter_by(is_active=True).first():
+        db.session.add(
+            SubscriptionPlan(
+                plan_name="SaaS Per-Active-Farmer",
+                billing_mode="PER_FARMER",
+                rate_per_farmer_kes=Decimal("15.00"),
+                rate_per_center_kes=Decimal("4000.00"),
+                billing_cycle="MONTHLY",
+                is_active=True,
+            )
+        )
+    if not SubscriptionInvoice.query.filter_by(billing_period="2026-11").first():
+        db.session.add(
+            SubscriptionInvoice(
+                invoice_number="INV-2026-11",
+                billing_period="2026-11",
+                billing_mode="PER_FARMER",
+                active_farmers_count=6,
+                active_centers_count=3,
+                unit_rate_kes=Decimal("15.00"),
+                total_amount_due_kes=Decimal("90.00"),
+                status="PAID",
+                payment_reference="MPESA-SAAS-261130",
+                paid_at=now_eat(),
+            )
+        )
 
     db.session.commit()
 

@@ -36,7 +36,8 @@
 - `[x] BUILT` — `services/sms_advisory_service.py` (Africa's Talking SMS gateway + bilingual `<= 160` char templates)
 - `[x] BUILT` — `services/mpesa_service.py` (Safaricom Daraja STK Push, B2C, idempotent callbacks, automatic B2C failure reversals)
 - `[x] BUILT` — `services/settlement_service.py` (Exact `Decimal` SACCO deduction waterfall & settlement runner)
-- `[x] BUILT` — `services/scheduler_service.py` (APScheduler Kenyan public holidays & scheduled advisories)
+- `[x] BUILT` — `services/scheduler_service.py` (APScheduler Kenyan public holidays, scheduled advisories & monthly SaaS billing job)
+- `[x] BUILT` — `services/subscription_service.py` (SaaS Per-Farmer / Per-Buying-Center usage metering, invoice generation & payment tracking)
 - `[x] BUILT` — `services/ussd_service.py` (Bilingual `EN`/`SW` `*384*XXXX#` USSD state machine)
 
 ### Admin Templates (`/templates/`)
@@ -49,6 +50,7 @@
 - `[x] BUILT` — `templates/advisories.html`
 - `[x] BUILT` — `templates/ussd_tester.html`
 - `[x] BUILT` — `templates/admin_about.html` (Settings &rarr; About Mkulima App, `@roles_required("admin")` at `/admin/settings/about`, `Eng. omariba` &rarr; `https://fello-portfolio.onrender.com/`)
+- `[x] BUILT` — `templates/saas_billing.html` (SaaS Billing &amp; Usage Metering at `/admin/settings/billing`; `admin` full control, `manager` read-only, `clerk` `403`)
 - `[x] BUILT` — `templates/403.html` (`403 Forbidden` page for RBAC)
 
 ### Static Assets (`/static/`)
@@ -56,7 +58,7 @@
 - `[x] BUILT` — `static/js/admin.js`
 
 ### Tests (`/tests/`)
-- `[x] BUILT` — `tests/verify_system.py` (All 13 end-to-end verification suites passing, including RBAC)
+- `[x] BUILT` — `tests/verify_system.py` (All 14 end-to-end verification suites passing, including RBAC &amp; SaaS billing)
 
 ### Docs (`/docs/`)
 - `[x] BUILT` — `docs/BUILD_TRACKER.md`
@@ -65,6 +67,7 @@
 
 ## 3. Open Fixes & Remaining Work
 
+- `[x] BUILT` — **SaaS Per-Farmer / Per-Buying-Center Subscription Module:** Added `SubscriptionPlan`, `SubscriptionInvoice`, `services/subscription_service.py`, monthly APScheduler billing job, and `/admin/settings/billing` (`admin` full control, `manager` read-only, `clerk` `403`).
 - `[x] BUILT` — **Role-Based Access Control (RBAC):** `@roles_required` enforced for `clerk` (Leaf Weighing only), `manager` (Operations, Factory, SACCO, Advisories, USSD Simulator), and `admin` (full access + About App), with simplified role menus and `403 Forbidden` page.
 - `[x] FIXED` — **`app.py` (`factory()` route) & `templates/factory.html`:** Aligned `totals`, `today_bc_total`, and `FactoryProductionLog` field names; `GET /factory` and `tests/verify_system.py` now pass cleanly.
 - `[x] BUILT` — **`README.md` & `render.yaml`:** Added Render Blueprint (PostgreSQL + single-worker Gunicorn + `/healthz` health check) and setup documentation.

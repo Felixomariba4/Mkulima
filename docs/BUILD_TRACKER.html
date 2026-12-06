@@ -127,7 +127,7 @@
   <div class="doc">
     <header>
       <h1>Mkulima KTDA &amp; Tea SACCO — Build Status Document</h1>
-      <div class="meta">Updated: 6 December 2026 &middot; Verified against codebase &amp; 13/13 automated checks</div>
+      <div class="meta">Updated: 6 December 2026 &middot; Verified against codebase &amp; 14/14 automated checks</div>
     </header>
 
     <div class="summary-grid">
@@ -137,11 +137,11 @@
       </div>
       <div class="stat">
         <div class="stat-label">Admin Pages</div>
-        <div class="stat-val">9 / 9 Built</div>
+        <div class="stat-val">10 / 10 Built</div>
       </div>
       <div class="stat">
         <div class="stat-label">Backend Services</div>
-        <div class="stat-val">5 / 5 Built</div>
+        <div class="stat-val">6 / 6 Built</div>
       </div>
       <div class="stat">
         <div class="stat-label">Remaining Items</div>
@@ -200,9 +200,14 @@
           <td>Enforces separate permissions, post-login redirects, simplified menus, and <code>403 Forbidden</code> protection for <code>clerk</code> (Leaf Weighing only), <code>manager</code> (Operations, Factory, SACCO, Advisories, USSD Simulator), and <code>admin</code> (full access + About App).</td>
         </tr>
         <tr>
+          <td><strong>SaaS Subscription &amp; Metering</strong></td>
+          <td><span class="badge done">Built</span></td>
+          <td>Added <code>SubscriptionPlan</code>, <code>SubscriptionInvoice</code>, <code>services/subscription_service.py</code>, monthly APScheduler invoice job, and <code>/admin/settings/billing</code> (<code>admin</code> full control, <code>manager</code> read-only, <code>clerk</code> <code>403</code>).</td>
+        </tr>
+        <tr>
           <td><strong>Automated Verification Suite</strong></td>
           <td><span class="badge done">Passing</span></td>
-          <td>All 13 end-to-end verification suites pass (admin auth, RBAC &amp; 403 checks, SMS limits, hardcopy receipt check, factory out-turn, settlement waterfall, USSD, STK, B2C, and auto-reversal).</td>
+          <td>All 14 end-to-end verification suites pass (admin auth, RBAC &amp; 403 checks, SaaS metering/billing, SMS limits, hardcopy receipt check, factory out-turn, settlement waterfall, USSD, STK, B2C, and auto-reversal).</td>
         </tr>
         <tr>
           <td><strong>Project README &amp; Render Blueprint</strong></td>

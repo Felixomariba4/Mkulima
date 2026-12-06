@@ -1,0 +1,185 @@
+{% extends "base.html" %}
+{% block title %}SaaS Billing &amp; Subscription{% endblock %}
+{% block page_title %}SaaS Billing &amp; Usage Metering{% endblock %}
+{% block page_subtitle %}Per-Active-Farmer / Per-Buying-Center Subscription &middot; Period {{ usage.period }}{% endblock %}
+
+{% block content %}
+<div class="kpi-grid">
+  <div class="kpi-card">
+    <div class="kpi-label">Active Farmers ({{ usage.period }})</div>
+    <div class="kpi-value">{{ usage.active_farmers_count }}</div>
+    <div class="kpi-sub">Delivered leaf this month: {{ usage.delivered_farmers_count }}</div>
+  </div>
+  <div class="kpi-card">
+    <div class="kpi-label">Active Buying Centers</div>
+    <div class="kpi-value">{{ usage.active_centers_count }}</div>
+    <div class="kpi-sub">Registered collection centers</div>
+  </div>
+  <div class="kpi-card">
+    <div class="kpi-label">Active Plan &amp; Unit Rate</div>
+    <div class="kpi-value" style="font-size: 18px;">
+      {% if usage.billing_mode == 'PER_CENTER' %}Per-Center{% else %}Per-Farmer{% endif %}
+      &middot; KES {{ "{:,.2f}".format(usage.unit_rate_kes) }}
+    </div>
+    <div class="kpi-sub">{{ usage.plan_name }} ({{ plan.billing_cycle }})</div>
+  </div>
+  <div class="kpi-card">
+    <div class="kpi-label">Estimated Monthly SaaS Total</div>
+    <div class="kpi-value">KES {{ "{:,.2f}".format(usage.estimated_total_kes) }}</div>
+    <div class="kpi-sub">Live usage meter for {{ usage.period }}</div>
+  </div>
+</div>
+
+{% if is_admin %}
+<div class="grid-2">
+  <div class="card">
+    <div class="card-header">
+      <h2>Subscription Plan &amp; Pricing</h2>
+      <span class="badge badge-green">Admin Control</span>
+    </div>
+    <div class="card-body">
+      <form method="post" action="{{ url_for('admin_settings_billing') }}">
+        <input type="hidden" name="action" value="update_plan" />
+        <div class="form-grid-3">
+          <div class="form-group">
+            <label for="billing_mode">Billing Mode</label>
+            <select id="billing_mode" name="billing_mode">
+              <option value="PER_FARMER" {% if plan.billing_mode == 'PER_FARMER' %}selected{% endif %}>
+                Per-Active-Farmer (Monthly)
+              </option>
+              <option value="PER_CENTER" {% if plan.billing_mode == 'PER_CENTER' %}selected{% endif %}>
+                Per-Buying-Center (Monthly)
+              </option>
+            </select>
+          </div>
+          <div class="form-group">
+            <label for="rate_per_farmer_kes">Rate / Farmer (KES)</label>
+            <input
+              type="number"
+              step="0.01"
+              min="0.01"
+              id="rate_per_farmer_kes"
+              name="rate_per_farmer_kes"
+              value="{{ '%.2f'|format(plan.rate_per_farmer_kes) }}"
+              required
+            />
+          </div>
+          <div class="form-group">
+            <label for="rate_per_center_kes">Rate / Center (KES)</label>
+            <input
+              type="number"
+              step="0.01"
+              min="0.01"
+              id="rate_per_center_kes"
+              name="rate_per_center_kes"
+              value="{{ '%.2f'|format(plan.rate_per_center_kes) }}"
+              required
+            />
+          </div>
+        </div>
+        <button type="submit" class="btn btn-primary" style="margin-top: 10px;">Save SaaS Plan &amp; Rates</button>
+      </form>
+    </div>
+  </div>
+
+  <div class="card">
+    <div class="card-header">
+      <h2>Generate Monthly SaaS Invoice</h2>
+      <span class="badge badge-blue">Auto-Scheduler Enabled</span>
+    </div>
+    <div class="card-body">
+      <p style="margin-top: 0; color: var(--slate-700);">
+        Creates a single invoice for the selected billing month using the current active usage meter
+        (duplicate invoices for the same period are blocked).
+      </p>
+      <form method="post" action="{{ url_for('admin_settings_billing') }}" style="display: flex; gap: 10px; align-items: flex-end; flex-wrap: wrap;">
+        <input type="hidden" name="action" value="generate_invoice" />
+        <div class="form-group" style="margin: 0;">
+          <label for="billing_period">Billing Period (YYYY-MM)</label>
+          <input type="month" id="billing_period" name="billing_period" value="{{ usage.period }}" required />
+        </div>
+        <button type="submit" class="btn btn-primary">Generate Invoice Now</button>
+      </form>
+    </div>
+  </div>
+</div>
+{% else %}
+<div class="alert alert-info" style="margin-bottom: 16px;">
+  Read-only view: Only <strong>Admin</strong> users can modify SaaS pricing, generate invoices, or mark invoices paid.
+</div>
+{% endif %}
+
+<div class="card" style="margin-top: 18px;">
+  <div class="card-header">
+    <h2>SaaS Subscription Invoices</h2>
+    <span class="badge badge-gold">{{ invoices|length }} Invoice(s)</span>
+  </div>
+  <div class="table-wrap">
+    <table>
+      <thead>
+        <tr>
+          <th>Invoice #</th>
+          <th>Period</th>
+          <th>Mode</th>
+          <th class="num">Farmers</th>
+          <th class="num">Centers</th>
+          <th class="num">Unit Rate</th>
+          <th class="num">Total Due (KES)</th>
+          <th>Status</th>
+          <th>Payment Ref</th>
+          {% if is_admin %}<th>Action</th>{% endif %}
+        </tr>
+      </thead>
+      <tbody>
+        {% for inv in invoices %}
+        <tr>
+          <td class="mono"><strong>{{ inv.invoice_number }}</strong></td>
+          <td class="mono">{{ inv.billing_period }}</td>
+          <td>
+            <span class="badge {% if inv.billing_mode == 'PER_CENTER' %}badge-blue{% else %}badge-green{% endif %}">
+              {{ inv.billing_mode }}
+            </span>
+          </td>
+          <td class="num">{{ inv.active_farmers_count }}</td>
+          <td class="num">{{ inv.active_centers_count }}</td>
+          <td class="num">{{ "{:,.2f}".format(inv.unit_rate_kes) }}</td>
+          <td class="num"><strong>{{ "{:,.2f}".format(inv.total_amount_due_kes) }}</strong></td>
+          <td>
+            <span class="badge {% if inv.status == 'PAID' %}badge-green{% elif inv.status == 'OVERDUE' %}badge-red{% else %}badge-gold{% endif %}">
+              {{ inv.status }}
+            </span>
+          </td>
+          <td class="mono">{{ inv.payment_reference or "—" }}</td>
+          {% if is_admin %}
+          <td>
+            {% if inv.status != 'PAID' %}
+            <form method="post" action="{{ url_for('admin_settings_billing') }}" style="display: flex; gap: 6px; align-items: center;">
+              <input type="hidden" name="action" value="mark_paid" />
+              <input type="hidden" name="invoice_id" value="{{ inv.id }}" />
+              <input
+                type="text"
+                name="payment_reference"
+                placeholder="M-Pesa / Bank Ref"
+                required
+                style="padding: 5px 8px; font-size: 12px; width: 135px;"
+              />
+              <button type="submit" class="btn btn-primary btn-sm">Mark Paid</button>
+            </form>
+            {% else %}
+            <small style="color: var(--slate-500);">
+              Paid {{ inv.paid_at.strftime('%d/%m/%y') if inv.paid_at else '' }}
+            </small>
+            {% endif %}
+          </td>
+          {% endif %}
+        </tr>
+        {% else %}
+        <tr>
+          <td colspan="{% if is_admin %}10{% else %}9{% endif %}">No SaaS subscription invoices generated yet.</td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+{% endblock %}

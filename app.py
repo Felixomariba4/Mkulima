@@ -43,6 +43,8 @@ from models import (
     ScheduledAdvisory,
     SettlementRun,
     SmsLog,
+    SubscriptionInvoice,
+    SubscriptionPlan,
     WalletLedger,
     db,
     normalize_kenyan_phone,
@@ -72,6 +74,12 @@ from services.sms_advisory_service import (
     broadcast_bilingual_advisory,
     enforce_sms_limit,
     send_weighing_receipt,
+)
+from services.subscription_service import (
+    calculate_current_usage,
+    generate_monthly_saas_invoice,
+    mark_invoice_paid,
+    update_subscription_plan,
 )
 from services.ussd_service import handle_ussd_request
 
@@ -854,6 +862,66 @@ def create_app(config_class=Config, start_scheduler: bool = True) -> Flask:
             "ledger_standard": "Decimal (0.01 ROUND_HALF_UP) Double-Entry WalletLedger",
         }
         return render_template("admin_about.html", app_info=app_info)
+
+    @app.route("/admin/settings/billing", methods=["GET", "POST"])
+    @roles_required("manager", "admin")
+    def admin_settings_billing():
+        if request.method == "POST":
+            if current_user.normalized_role != "admin":
+                return (
+                    render_template(
+                        "403.html",
+                        home_url=_default_route_for_user(current_user),
+                        required_roles=("admin",),
+                    ),
+                    403,
+                )
+
+            action = request.form.get("action", "")
+            try:
+                if action == "update_plan":
+                    plan = update_subscription_plan(
+                        billing_mode=request.form.get("billing_mode", "PER_FARMER"),
+                        rate_per_farmer_kes=Decimal(request.form.get("rate_per_farmer_kes", "15.00")),
+                        rate_per_center_kes=Decimal(request.form.get("rate_per_center_kes", "4000.00")),
+                    )
+                    flash(
+                        f"SaaS billing plan updated: {plan.plan_name} "
+                        f"(Farmer KES {plan.rate_per_farmer_kes:,.2f} / Center KES {plan.rate_per_center_kes:,.2f}).",
+                        "success",
+                    )
+                elif action == "generate_invoice":
+                    period = request.form.get("billing_period", "").strip() or None
+                    inv = generate_monthly_saas_invoice(period)
+                    flash(
+                        f"Generated SaaS invoice {inv.invoice_number} for {inv.billing_period}: "
+                        f"KES {inv.total_amount_due_kes:,.2f}.",
+                        "success",
+                    )
+                elif action == "mark_paid":
+                    inv_id = int(request.form.get("invoice_id", "0"))
+                    ref = request.form.get("payment_reference", "")
+                    inv = mark_invoice_paid(inv_id, ref)
+                    flash(
+                        f"Invoice {inv.invoice_number} marked PAID (Ref: {inv.payment_reference}).",
+                        "success",
+                    )
+                else:
+                    flash("Unknown billing action.", "warning")
+            except (ValueError, InvalidOperation) as exc:
+                db.session.rollback()
+                flash(f"Billing error: {exc}", "danger")
+            return redirect(url_for("admin_settings_billing"))
+
+        usage = calculate_current_usage()
+        invoices = SubscriptionInvoice.query.order_by(SubscriptionInvoice.billing_period.desc()).all()
+        return render_template(
+            "saas_billing.html",
+            usage=usage,
+            plan=usage["plan"],
+            invoices=invoices,
+            is_admin=(current_user.normalized_role == "admin"),
+        )
 
     # ==========================================================================
     # 7. External Gateway Webhooks (Africa's Talking USSD + Safaricom Daraja)

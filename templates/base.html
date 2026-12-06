@@ -54,6 +54,11 @@
             USSD Simulator
           </a>
         </li>
+        <li>
+          <a class="nav-link {% if request.endpoint == 'admin_settings_billing' %}active{% endif %}" href="{{ url_for('admin_settings_billing') }}">
+            SaaS Billing
+          </a>
+        </li>
         {% endif %}
         {% if user_role == 'admin' %}
         <li>

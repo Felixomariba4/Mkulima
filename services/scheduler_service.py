@@ -11,6 +11,7 @@ from flask import Flask
 
 from models import KenyanHoliday, ScheduledAdvisory, db, now_eat
 from services.sms_advisory_service import broadcast_bilingual_advisory
+from services.subscription_service import ensure_monthly_saas_invoice
 
 _scheduler: Optional[BackgroundScheduler] = None
 
@@ -76,6 +77,21 @@ def dispatch_due_scheduled_advisories(app: Flask) -> int:
     return sent_total
 
 
+def dispatch_monthly_saas_invoice_job(app: Flask, period: Optional[str] = None) -> Optional[str]:
+    """Generate the monthly SaaS SubscriptionInvoice at end of billing cycle if not already created."""
+    with app.app_context():
+        inv = ensure_monthly_saas_invoice(period)
+        if inv:
+            app.logger.info(
+                "Generated monthly SaaS invoice %s (%s): KES %s",
+                inv.invoice_number,
+                inv.billing_mode,
+                inv.total_amount_due_kes,
+            )
+            return inv.invoice_number
+    return None
+
+
 def init_scheduler(app: Flask) -> Optional[BackgroundScheduler]:
     """Start APScheduler once inside the Flask application."""
     global _scheduler
@@ -104,6 +120,16 @@ def init_scheduler(app: Flask) -> Optional[BackgroundScheduler]:
         trigger="interval",
         minutes=5,
         id="scheduled_advisories_poll_job",
+        replace_existing=True,
+    )
+    scheduler.add_job(
+        func=dispatch_monthly_saas_invoice_job,
+        args=[app],
+        trigger="cron",
+        day="last",
+        hour=23,
+        minute=55,
+        id="monthly_saas_billing_job",
         replace_existing=True,
     )
     scheduler.start()
