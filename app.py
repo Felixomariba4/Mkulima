@@ -804,6 +804,22 @@ def create_app(config_class=Config, start_scheduler: bool = True) -> Flask:
         return redirect(request.referrer or url_for("dashboard"))
 
     # ==========================================================================
+    # 6b. Admin Settings — About Mkulima App
+    # ==========================================================================
+
+    @app.route("/admin/settings/about")
+    @login_required
+    def admin_settings_about():
+        app_info = {
+            "name": "Mkulima KTDA & Tea SACCO Platform",
+            "version": "1.0.0",
+            "architecture": "Single Admin Web App + Bilingual USSD & Single-Page SMS",
+            "sms_standard": "GSM-7 Single Page (<= 160 chars, EN & SW)",
+            "ledger_standard": "Decimal (0.01 ROUND_HALF_UP) Double-Entry WalletLedger",
+        }
+        return render_template("admin_about.html", app_info=app_info)
+
+    # ==========================================================================
     # 7. External Gateway Webhooks (Africa's Talking USSD + Safaricom Daraja)
     # ==========================================================================
 

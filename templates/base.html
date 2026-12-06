@@ -48,6 +48,14 @@
             USSD Simulator ({{ ussd_code }})
           </a>
         </li>
+        <li style="margin-top: 12px; padding: 8px 12px 4px; font-size: 11px; text-transform: uppercase; letter-spacing: 0.08em; color: #9ec7b6; border-top: 1px solid rgba(255,255,255,0.12);">
+          Settings
+        </li>
+        <li>
+          <a class="nav-link {% if request.endpoint == 'admin_settings_about' %}active{% endif %}" href="{{ url_for('admin_settings_about') }}">
+            About Mkulima App
+          </a>
+        </li>
       </ul>
 
       <div class="sidebar-footer">

@@ -1,0 +1,125 @@
+{% extends "base.html" %}
+{% block title %}About Mkulima App{% endblock %}
+{% block page_title %}Settings &mdash; About Mkulima App{% endblock %}
+{% block page_subtitle %}{{ app_info.name }} &middot; v{{ app_info.version }}{% endblock %}
+
+{% block content %}
+<div class="kpi-grid">
+  <div class="kpi-card">
+    <div class="kpi-label">Application</div>
+    <div class="kpi-value" style="font-size: 18px;">{{ app_info.name }}</div>
+    <div class="kpi-sub">Version {{ app_info.version }}</div>
+  </div>
+  <div class="kpi-card">
+    <div class="kpi-label">Access Model</div>
+    <div class="kpi-value" style="font-size: 18px;">Admin-Only Web</div>
+    <div class="kpi-sub">Farmer access via USSD ({{ ussd_code }}) &amp; SMS</div>
+  </div>
+  <div class="kpi-card">
+    <div class="kpi-label">SMS Compliance</div>
+    <div class="kpi-value" style="font-size: 18px;">&le; 160 Chars</div>
+    <div class="kpi-sub">{{ app_info.sms_standard }}</div>
+  </div>
+  <div class="kpi-card">
+    <div class="kpi-label">Accounting Standard</div>
+    <div class="kpi-value" style="font-size: 18px;">Double-Entry</div>
+    <div class="kpi-sub">{{ app_info.ledger_standard }}</div>
+  </div>
+</div>
+
+<div class="grid-2">
+  <div class="card">
+    <div class="card-header">
+      <h2>System Overview</h2>
+      <span class="badge badge-green">Institutional Platform</span>
+    </div>
+    <div class="card-body">
+      <p style="margin-top: 0;">
+        <strong>{{ app_info.name }}</strong> is a unified KTDA &amp; Tea SACCO operations backend combining
+        an authenticated Admin &amp; Factory Staff web console with a bilingual (<code>EN</code> / <code>SW</code>)
+        farmer USSD gateway (<code>{{ ussd_code }}</code>) and automated single-page SMS engine.
+      </p>
+      <p style="margin-bottom: 0; color: var(--slate-700);">
+        By keeping farmers on USSD and SMS with zero farmer web portals, every grower with a basic feature phone
+        receives real-time weighing slips, settlement statements, and M-Pesa wallet self-service.
+      </p>
+    </div>
+  </div>
+
+  <div class="card">
+    <div class="card-header">
+      <h2>System Architecture &amp; Compliance</h2>
+      <span class="badge badge-blue">Audit-Ready</span>
+    </div>
+    <div class="card-body">
+      <ul style="margin: 0; padding-left: 18px; display: grid; gap: 8px;">
+        <li>
+          <strong>Double-Entry Coin Tracking:</strong> Every wallet credit, withdrawal, and automatic B2C failure
+          reversal writes an immutable <code>WalletLedger</code> record quantized to <code>0.01</code> KES.
+        </li>
+        <li>
+          <strong>Offline-Ready Buying Center Intake:</strong> Weighing slips capture <code>gross_kg</code>,
+          <code>tare_kg</code>, <code>reject_kg</code>, and <code>net_kg</code> with strict hardcopy-equivalent
+          SMS receipts (no balances or KES estimates).
+        </li>
+        <li>
+          <strong>Single-Page GSM-7 SMS Compliance:</strong> All English and Kiswahili templates and broadcasts
+          are strictly enforced at <code>&le; 160</code> characters.
+        </li>
+      </ul>
+    </div>
+  </div>
+</div>
+
+<div class="card" style="margin-top: 18px;">
+  <div class="card-header">
+    <h2>Core Capabilities</h2>
+    <span class="badge badge-gold">End-to-End Tea Value Chain</span>
+  </div>
+  <div class="card-body">
+    <div class="grid-2" style="gap: 14px;">
+      <div>
+        <ul style="margin: 0; padding-left: 18px; display: grid; gap: 8px;">
+          <li><strong>Hardcopy-Equivalent Weighing Receipts:</strong> Digital green leaf intake with instant bilingual SMS slips.</li>
+          <li><strong>Factory Out-Turn Reconciliation:</strong> Daily factory weighbridge vs. buying center totals and CTC/orthodox grade tracking.</li>
+          <li><strong>SACCO Deduction Waterfall:</strong> Exact-cent monthly and bonus settlements (cess &rarr; inputs &rarr; shares &rarr; loans &rarr; net wallet).</li>
+        </ul>
+      </div>
+      <div>
+        <ul style="margin: 0; padding-left: 18px; display: grid; gap: 8px;">
+          <li><strong>Instant USSD M-Pesa Flows:</strong> Daraja B2C wallet withdrawals (with auto-reversal on failure) and STK Push deposits.</li>
+          <li><strong>KTDA Broadcasts &amp; Holidays:</strong> Scheduled Kenyan public holiday greetings, weather alerts, and agronomy advisories.</li>
+          <li><strong>In-Browser USSD Simulator:</strong> Live admin testing of <code>{{ ussd_code }}</code> menus, SMS inbox, and Daraja callbacks.</li>
+        </ul>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div class="card" style="margin-top: 18px; border-left: 4px solid var(--tea-600);">
+  <div class="card-body" style="display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 14px;">
+    <div>
+      <div style="font-size: 15px; font-weight: 700; color: var(--tea-900);">
+        Designed and Engineered by
+        <a
+          href="https://fello-pdq0.netlify.app/"
+          target="_blank"
+          rel="noopener noreferrer"
+          style="color: var(--tea-700); text-decoration: underline;"
+        >Eng. omariba</a>
+      </div>
+      <div style="font-size: 13px; color: var(--slate-500); margin-top: 2px;">
+        KTDA &amp; Tea SACCO Digital Operations Architecture
+      </div>
+    </div>
+    <a
+      href="https://fello-pdq0.netlify.app/"
+      target="_blank"
+      rel="noopener noreferrer"
+      class="btn btn-primary"
+    >
+      Eng. omariba &mdash; Portfolio &nearr;
+    </a>
+  </div>
+</div>
+{% endblock %}
