@@ -12,6 +12,7 @@ import os
 import uuid
 from datetime import date, datetime, timedelta
 from decimal import Decimal, InvalidOperation
+from functools import wraps
 
 from flask import (
     Flask,
@@ -102,6 +103,30 @@ def create_app(config_class=Config, start_scheduler: bool = True) -> Flask:
             "now_eat": now_eat,
         }
 
+    def _default_route_for_user(user) -> str:
+        if getattr(user, "normalized_role", "clerk") == "clerk":
+            return url_for("leaf_sales")
+        return url_for("dashboard")
+
+    def roles_required(*allowed_roles: str):
+        """Enforce authenticated RBAC; returns 403 Forbidden for disallowed roles."""
+        def decorator(fn):
+            @wraps(fn)
+            @login_required
+            def wrapper(*args, **kwargs):
+                if current_user.normalized_role not in allowed_roles:
+                    return (
+                        render_template(
+                            "403.html",
+                            home_url=_default_route_for_user(current_user),
+                            required_roles=allowed_roles,
+                        ),
+                        403,
+                    )
+                return fn(*args, **kwargs)
+            return wrapper
+        return decorator
+
     # ==========================================================================
     # Authentication (Admin Staff Only — Zero Farmer Website)
     # ==========================================================================
@@ -109,13 +134,13 @@ def create_app(config_class=Config, start_scheduler: bool = True) -> Flask:
     @app.route("/")
     def index():
         if current_user.is_authenticated:
-            return redirect(url_for("dashboard"))
+            return redirect(_default_route_for_user(current_user))
         return redirect(url_for("login"))
 
     @app.route("/login", methods=["GET", "POST"])
     def login():
         if current_user.is_authenticated:
-            return redirect(url_for("dashboard"))
+            return redirect(_default_route_for_user(current_user))
         if request.method == "POST":
             username = request.form.get("username", "").strip()
             password = request.form.get("password", "")
@@ -123,8 +148,7 @@ def create_app(config_class=Config, start_scheduler: bool = True) -> Flask:
             if user and user.check_password(password):
                 login_user(user)
                 flash(f"Welcome back, {user.full_name}.", "success")
-                next_url = request.args.get("next")
-                return redirect(next_url or url_for("dashboard"))
+                return redirect(_default_route_for_user(user))
             flash("Invalid admin username or password.", "danger")
         return render_template("login.html")
 
@@ -140,7 +164,7 @@ def create_app(config_class=Config, start_scheduler: bool = True) -> Flask:
     # ==========================================================================
 
     @app.route("/dashboard")
-    @login_required
+    @roles_required("manager", "admin")
     def dashboard():
         today_start = now_eat().replace(hour=0, minute=0, second=0, microsecond=0)
         month_start = today_start.replace(day=1)
@@ -195,7 +219,7 @@ def create_app(config_class=Config, start_scheduler: bool = True) -> Flask:
     # ==========================================================================
 
     @app.route("/leaf-sales", methods=["GET", "POST"])
-    @login_required
+    @roles_required("clerk", "admin")
     def leaf_sales():
         if request.method == "POST":
             action = request.form.get("action", "record_delivery")
@@ -306,7 +330,7 @@ def create_app(config_class=Config, start_scheduler: bool = True) -> Flask:
     # ==========================================================================
 
     @app.route("/factory", methods=["GET", "POST"])
-    @login_required
+    @roles_required("manager", "admin")
     def factory():
         if request.method == "POST":
             try:
@@ -407,7 +431,7 @@ def create_app(config_class=Config, start_scheduler: bool = True) -> Flask:
         )
 
     @app.route("/api/buying-center-total")
-    @login_required
+    @roles_required("manager", "admin")
     def api_buying_center_total():
         raw_date = request.args.get("date", now_eat().date().isoformat())
         try:
@@ -435,7 +459,7 @@ def create_app(config_class=Config, start_scheduler: bool = True) -> Flask:
     # ==========================================================================
 
     @app.route("/sacco-rules", methods=["GET", "POST"])
-    @login_required
+    @roles_required("manager", "admin")
     def sacco_rules():
         rules = get_active_sacco_rules()
         preview_data = None
@@ -591,7 +615,7 @@ def create_app(config_class=Config, start_scheduler: bool = True) -> Flask:
     # ==========================================================================
 
     @app.route("/advisories", methods=["GET", "POST"])
-    @login_required
+    @roles_required("manager", "admin")
     def advisories():
         if request.method == "POST":
             action = request.form.get("action", "send_now")
@@ -698,7 +722,7 @@ def create_app(config_class=Config, start_scheduler: bool = True) -> Flask:
     # ==========================================================================
 
     @app.route("/ussd-tester")
-    @login_required
+    @roles_required("manager", "admin")
     def ussd_tester():
         farmers = Farmer.query.filter_by(is_active=True).order_by(Farmer.id.asc()).all()
         demo_pins = {
@@ -712,7 +736,7 @@ def create_app(config_class=Config, start_scheduler: bool = True) -> Flask:
         return render_template("ussd_tester.html", farmers=farmers, demo_pins=demo_pins)
 
     @app.route("/admin/ussd-inspector")
-    @login_required
+    @roles_required("manager", "admin")
     def admin_ussd_inspector():
         phone = normalize_kenyan_phone(request.args.get("phone", ""))
         farmer = Farmer.query.filter_by(phone_number=phone).first()
@@ -793,7 +817,7 @@ def create_app(config_class=Config, start_scheduler: bool = True) -> Flask:
         )
 
     @app.route("/admin/mpesa/<int:tx_id>/simulate", methods=["POST"])
-    @login_required
+    @roles_required("manager", "admin")
     def admin_simulate_mpesa(tx_id: int):
         tx = db.session.get(MpesaTransaction, tx_id)
         if not tx:
@@ -820,7 +844,7 @@ def create_app(config_class=Config, start_scheduler: bool = True) -> Flask:
     # ==========================================================================
 
     @app.route("/admin/settings/about")
-    @login_required
+    @roles_required("admin")
     def admin_settings_about():
         app_info = {
             "name": "Mkulima KTDA & Tea SACCO Platform",

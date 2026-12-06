@@ -1,0 +1,19 @@
+{% extends "base.html" %}
+{% block title %}403 Forbidden{% endblock %}
+{% block page_title %}Access Denied (403){% endblock %}
+{% block page_subtitle %}Role-Based Access Control{% endblock %}
+
+{% block content %}
+<div class="card" style="max-width: 560px; border-left: 4px solid var(--danger-600);">
+  <div class="card-header">
+    <h2>403 Forbidden</h2>
+    <span class="badge badge-red">Role: {{ current_user.normalized_role|upper }}</span>
+  </div>
+  <div class="card-body">
+    <p style="margin-top: 0;">
+      Your account (<strong>{{ current_user.username }}</strong>) does not have permission to access this section.
+    </p>
+    <a href="{{ home_url }}" class="btn btn-primary">Return to Allowed Workspace</a>
+  </div>
+</div>
+{% endblock %}

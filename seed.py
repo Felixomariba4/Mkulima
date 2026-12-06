@@ -46,29 +46,31 @@ def _assert_sms_len(label: str, text: str) -> str:
 def seed_database() -> None:
     db.create_all()
 
-    # 1. Admin Users
-    admin = AdminUser.query.filter_by(username="admin").first()
-    if not admin:
-        admin = AdminUser(
-            username="admin",
-            full_name="Grace Wanjiku (SACCO Manager)",
-            email="admin@kangaitasacco.co.ke",
-            role="SUPER_ADMIN",
-        )
-        admin.set_password("Admin@2026")
-        db.session.add(admin)
-
-    clerk = AdminUser.query.filter_by(username="clerk").first()
-    if not clerk:
-        clerk = AdminUser(
-            username="clerk",
-            full_name="Peter Kamau (Leaf Clerk)",
-            email="clerk@kangaitasacco.co.ke",
-            role="FACTORY_CLERK",
-        )
-        clerk.set_password("Clerk@2026")
-        db.session.add(clerk)
+    # 1. Admin Users (RBAC: admin, manager, clerk)
+    staff_specs = [
+        ("admin", "Grace Wanjiku (System Admin)", "admin@kangaitasacco.co.ke", "admin", "Admin@2026"),
+        ("manager1", "Josephine Muthoni (Operations Manager)", "manager1@kangaitasacco.co.ke", "manager", "Manager@2026"),
+        ("clerk", "Peter Kamau (Leaf Clerk)", "clerk@kangaitasacco.co.ke", "clerk", "Clerk@2026"),
+        ("clerk1", "Samuel Mwangi (Buying Center Clerk)", "clerk1@kangaitasacco.co.ke", "clerk", "Clerk@2026"),
+    ]
+    staff_map = {}
+    for uname, fname, email, role, pwd in staff_specs:
+        staff = AdminUser.query.filter_by(username=uname).first()
+        if not staff:
+            staff = AdminUser(
+                username=uname,
+                full_name=fname,
+                email=email,
+                role=role,
+            )
+            staff.set_password(pwd)
+            db.session.add(staff)
+        else:
+            staff.role = role
+        staff_map[uname] = staff
     db.session.flush()
+    admin = staff_map["admin"]
+    clerk = staff_map["clerk"]
 
     # 2. Buying Centers
     centers_data = [

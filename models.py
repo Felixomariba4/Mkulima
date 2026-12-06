@@ -51,10 +51,20 @@ class AdminUser(UserMixin, db.Model):
     username = db.Column(db.String(64), unique=True, nullable=False, index=True)
     full_name = db.Column(db.String(120), nullable=False)
     email = db.Column(db.String(120), unique=True, nullable=False)
-    role = db.Column(db.String(32), nullable=False, default="SACCO_OFFICER")
+    role = db.Column(db.String(32), nullable=False, default="clerk")
     password_hash = db.Column(db.String(256), nullable=False)
     is_active = db.Column(db.Boolean, nullable=False, default=True)
     created_at = db.Column(db.DateTime, nullable=False, default=now_eat)
+
+    @property
+    def normalized_role(self) -> str:
+        """Map legacy and canonical role strings to 'clerk', 'manager', or 'admin'."""
+        raw = (self.role or "").strip().lower()
+        if raw in ("admin", "super_admin"):
+            return "admin"
+        if raw in ("manager", "sacco_officer"):
+            return "manager"
+        return "clerk"
 
     def set_password(self, raw_password: str) -> None:
         self.password_hash = generate_password_hash(raw_password)

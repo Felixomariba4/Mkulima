@@ -259,7 +259,36 @@ def run_all_checks() -> None:
                 f"Ledger discontinuity at entry {entries[i].id}"
             )
 
-        print("ALL 12 VERIFICATION SUITES PASSED SUCCESSFULLY!")
+        # 13. Verify RBAC (clerk, manager, admin) & 403 Forbidden enforcement
+        client.post("/logout")
+        clerk_client = app.test_client()
+        clerk_login = clerk_client.post(
+            "/login", data={"username": "clerk1", "password": "Clerk@2026"}, follow_redirects=False
+        )
+        assert clerk_login.status_code == 302 and "/leaf-sales" in (clerk_login.location or ""), (
+            f"clerk_login got {clerk_login.status_code} -> {clerk_login.location}"
+        )
+        assert clerk_client.get("/leaf-sales").status_code == 200
+        for forbidden_path in ("/dashboard", "/factory", "/sacco-rules", "/advisories", "/ussd-tester", "/admin/settings/about"):
+            assert clerk_client.get(forbidden_path).status_code == 403, f"clerk should get 403 on {forbidden_path}"
+
+        clerk_client.post("/logout")
+        mgr_client = app.test_client()
+        mgr_login = mgr_client.post(
+            "/login", data={"username": "manager1", "password": "Manager@2026"}, follow_redirects=False
+        )
+        assert mgr_login.status_code == 302 and "/dashboard" in (mgr_login.location or "")
+        for allowed_path in ("/dashboard", "/factory", "/sacco-rules", "/advisories", "/ussd-tester"):
+            assert mgr_client.get(allowed_path).status_code == 200, f"manager should get 200 on {allowed_path}"
+        for forbidden_path in ("/leaf-sales", "/admin/settings/about"):
+            assert mgr_client.get(forbidden_path).status_code == 403, f"manager should get 403 on {forbidden_path}"
+
+        mgr_client.post("/logout")
+        admin_client = app.test_client()
+        admin_client.post("/login", data={"username": "admin", "password": "Admin@2026"}, follow_redirects=True)
+        assert admin_client.get("/admin/settings/about").status_code == 200
+
+        print("ALL 13 VERIFICATION SUITES PASSED SUCCESSFULLY!")
         print(f"  - Checked {len(all_sms)} dispatched SMS messages (max length = {max(s.char_count for s in all_sms)}/160 chars)")
         print(f"  - Verified exact Decimal waterfall on SettlementRun {run.run_code}")
         print(f"  - Verified bilingual EN/SW USSD toggles, STK Push credit, B2C payout, and B2C auto-reversal")

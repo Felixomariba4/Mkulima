@@ -17,17 +17,23 @@
         <div class="brand-sub">{{ factory_name }}</div>
       </div>
 
+      {% set user_role = current_user.normalized_role %}
       <ul class="nav-list">
+        {% if user_role in ('manager', 'admin') %}
         <li>
           <a class="nav-link {% if request.endpoint == 'dashboard' %}active{% endif %}" href="{{ url_for('dashboard') }}">
-            Dashboard &amp; Coin Audit
+            Operations
           </a>
         </li>
+        {% endif %}
+        {% if user_role in ('clerk', 'admin') %}
         <li>
           <a class="nav-link {% if request.endpoint == 'leaf_sales' %}active{% endif %}" href="{{ url_for('leaf_sales') }}">
-            Green Leaf Weighing
+            Leaf Weighing
           </a>
         </li>
+        {% endif %}
+        {% if user_role in ('manager', 'admin') %}
         <li>
           <a class="nav-link {% if request.endpoint == 'factory' %}active{% endif %}" href="{{ url_for('factory') }}">
             Factory Out-Turn
@@ -35,32 +41,32 @@
         </li>
         <li>
           <a class="nav-link {% if request.endpoint == 'sacco_rules' %}active{% endif %}" href="{{ url_for('sacco_rules') }}">
-            SACCO Rules &amp; Settlements
+            SACCO &amp; Settlements
           </a>
         </li>
         <li>
           <a class="nav-link {% if request.endpoint == 'advisories' %}active{% endif %}" href="{{ url_for('advisories') }}">
-            SMS Advisories &amp; Holidays
+            Advisories
           </a>
         </li>
         <li>
           <a class="nav-link {% if request.endpoint == 'ussd_tester' %}active{% endif %}" href="{{ url_for('ussd_tester') }}">
-            USSD Simulator ({{ ussd_code }})
+            USSD Simulator
           </a>
         </li>
-        <li style="margin-top: 12px; padding: 8px 12px 4px; font-size: 11px; text-transform: uppercase; letter-spacing: 0.08em; color: #9ec7b6; border-top: 1px solid rgba(255,255,255,0.12);">
-          Settings
-        </li>
+        {% endif %}
+        {% if user_role == 'admin' %}
         <li>
           <a class="nav-link {% if request.endpoint == 'admin_settings_about' %}active{% endif %}" href="{{ url_for('admin_settings_about') }}">
-            About Mkulima App
+            About App
           </a>
         </li>
+        {% endif %}
       </ul>
 
       <div class="sidebar-footer">
         <div class="sidebar-user">{{ current_user.full_name }}</div>
-        <div>Role: {{ current_user.role }}</div>
+        <div>Role: {{ user_role|upper }}</div>
         <form method="post" action="{{ url_for('logout') }}" style="margin-top: 10px;">
           <button type="submit" class="btn btn-secondary btn-sm" style="width: 100%;">Sign Out</button>
         </form>

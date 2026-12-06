@@ -47,14 +47,15 @@
 - `[x] BUILT` — `templates/sacco_rules.html`
 - `[x] BUILT` — `templates/advisories.html`
 - `[x] BUILT` — `templates/ussd_tester.html`
-- `[x] BUILT` — `templates/admin_about.html` (Settings &rarr; About Mkulima App, `@login_required` at `/admin/settings/about`)
+- `[x] BUILT` — `templates/admin_about.html` (Settings &rarr; About Mkulima App, `@roles_required("admin")` at `/admin/settings/about`)
+- `[x] BUILT` — `templates/403.html` (`403 Forbidden` page for RBAC)
 
 ### Static Assets (`/static/`)
 - `[x] BUILT` — `static/css/admin.css`
 - `[x] BUILT` — `static/js/admin.js`
 
 ### Tests (`/tests/`)
-- `[x] BUILT` — `tests/verify_system.py` (All 12 end-to-end verification suites passing)
+- `[x] BUILT` — `tests/verify_system.py` (All 13 end-to-end verification suites passing, including RBAC)
 
 ### Docs (`/docs/`)
 - `[x] BUILT` — `docs/BUILD_TRACKER.md`
@@ -63,6 +64,7 @@
 
 ## 3. Open Fixes & Remaining Work
 
+- `[x] BUILT` — **Role-Based Access Control (RBAC):** `@roles_required` enforced for `clerk` (Leaf Weighing only), `manager` (Operations, Factory, SACCO, Advisories, USSD Simulator), and `admin` (full access + About App), with simplified role menus and `403 Forbidden` page.
 - `[x] FIXED` — **`app.py` (`factory()` route) & `templates/factory.html`:** Aligned `totals`, `today_bc_total`, and `FactoryProductionLog` field names; `GET /factory` and `tests/verify_system.py` now pass cleanly.
 - `[ ] NOT BUILT` — **`README.md`:** Add project setup, run commands, and architecture overview in root `/README.md`.
 
@@ -70,4 +72,4 @@
 
 ## 4. Exact Next File to Build
 
-1. **Build next:** `README.md` — Create the root README (all 12 suites in `tests/verify_system.py` pass).
+1. **Build next:** `README.md` — Create the root README (all 13 suites in `tests/verify_system.py` pass).
