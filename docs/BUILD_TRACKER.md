@@ -48,7 +48,7 @@
 - `[x] BUILT` — `templates/sacco_rules.html`
 - `[x] BUILT` — `templates/advisories.html`
 - `[x] BUILT` — `templates/ussd_tester.html`
-- `[x] BUILT` — `templates/admin_about.html` (Settings &rarr; About Mkulima App, `@roles_required("admin")` at `/admin/settings/about`)
+- `[x] BUILT` — `templates/admin_about.html` (Settings &rarr; About Mkulima App, `@roles_required("admin")` at `/admin/settings/about`, `Eng. omariba` &rarr; `https://fello-portfolio.onrender.com/`)
 - `[x] BUILT` — `templates/403.html` (`403 Forbidden` page for RBAC)
 
 ### Static Assets (`/static/`)
