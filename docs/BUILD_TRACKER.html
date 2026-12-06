@@ -145,7 +145,7 @@
       </div>
       <div class="stat">
         <div class="stat-label">Remaining Items</div>
-        <div class="stat-val">1 Pending</div>
+        <div class="stat-val">0 Pending</div>
       </div>
     </div>
 
@@ -204,26 +204,18 @@
           <td><span class="badge done">Passing</span></td>
           <td>All 13 end-to-end verification suites pass (admin auth, RBAC &amp; 403 checks, SMS limits, hardcopy receipt check, factory out-turn, settlement waterfall, USSD, STK, B2C, and auto-reversal).</td>
         </tr>
+        <tr>
+          <td><strong>Project README &amp; Render Blueprint</strong></td>
+          <td><span class="badge done">Built</span></td>
+          <td>Added <code>README.md</code>, <code>render.yaml</code> (managed PostgreSQL + single-worker Gunicorn), and <code>/healthz</code> health check for one-click Render deployment.</td>
+        </tr>
       </tbody>
     </table>
 
     <h2>2. What Has Not Been Made Yet</h2>
-    <table>
-      <thead>
-        <tr>
-          <th style="width: 24%;">Item</th>
-          <th style="width: 14%;">Status</th>
-          <th>What Is Needed</th>
-        </tr>
-      </thead>
-      <tbody>
-        <tr>
-          <td><strong>Project README</strong></td>
-          <td><span class="badge pending">Not Built</span></td>
-          <td>Create <code>README.md</code> in the project root with setup instructions, architecture overview, and run commands.</td>
-        </tr>
-      </tbody>
-    </table>
+    <p style="color: var(--green-dark); font-weight: 600;">
+      All planned modules, RBAC, tests (13/13), documentation, and Render deployment configuration are complete.
+    </p>
 
     <footer>
       Mkulima KTDA &amp; Tea SACCO Operations Platform &middot; Generated from verified codebase state

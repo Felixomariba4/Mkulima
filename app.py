@@ -905,6 +905,11 @@ def create_app(config_class=Config, start_scheduler: bool = True) -> Flask:
         result = process_b2c_result(payload)
         return jsonify({"ResultCode": 0, "ResultDesc": "Timeout handled", "detail": result}), 200
 
+    @app.route("/healthz")
+    def healthz():
+        """Lightweight Render health check endpoint."""
+        return jsonify({"status": "ok"}), 200
+
     # Initialize DB & seed on first run
     with app.app_context():
         db.create_all()

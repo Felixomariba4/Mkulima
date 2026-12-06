@@ -28,7 +28,8 @@
 - `[x] BUILT` — `.env.example`
 - `[x] BUILT` — `AGENTS.md`
 - `[x] BUILT` — `.gitignore`
-- `[ ] NOT BUILT` — `README.md` (Missing from root directory)
+- `[x] BUILT` — `README.md`
+- `[x] BUILT` — `render.yaml` (Render Blueprint: Gunicorn + PostgreSQL + `/healthz`)
 
 ### Services (`/services/`)
 - `[x] BUILT` — `services/__init__.py`
@@ -66,10 +67,10 @@
 
 - `[x] BUILT` — **Role-Based Access Control (RBAC):** `@roles_required` enforced for `clerk` (Leaf Weighing only), `manager` (Operations, Factory, SACCO, Advisories, USSD Simulator), and `admin` (full access + About App), with simplified role menus and `403 Forbidden` page.
 - `[x] FIXED` — **`app.py` (`factory()` route) & `templates/factory.html`:** Aligned `totals`, `today_bc_total`, and `FactoryProductionLog` field names; `GET /factory` and `tests/verify_system.py` now pass cleanly.
-- `[ ] NOT BUILT` — **`README.md`:** Add project setup, run commands, and architecture overview in root `/README.md`.
+- `[x] BUILT` — **`README.md` & `render.yaml`:** Added Render Blueprint (PostgreSQL + single-worker Gunicorn + `/healthz` health check) and setup documentation.
 
 ---
 
-## 4. Exact Next File to Build
+## 4. Deployment & Next Action
 
-1. **Build next:** `README.md` — Create the root README (all 13 suites in `tests/verify_system.py` pass).
+1. **Ready for Render:** Deploy via **New + → Blueprint** on Render.com using `Felixomariba4/Mkulima` (`main`), then set `MPESA_CALLBACK_BASE_URL` to your live `.onrender.com` URL.
