@@ -380,17 +380,29 @@ def create_app(config_class=Config, start_scheduler: bool = True) -> Flask:
             if total_fac_gl > Decimal("0.00")
             else Decimal("0.00")
         )
-        today_str = now_eat().date().isoformat()
+        today_date = now_eat().date()
+        today_str = today_date.isoformat()
+        day_start = datetime.combine(today_date, datetime.min.time())
+        day_end = datetime.combine(today_date, datetime.max.time())
+        today_bc_total = q_kg(
+            db.session.query(func.coalesce(func.sum(GreenLeafDelivery.net_kg), 0))
+            .filter(
+                GreenLeafDelivery.delivery_time >= day_start,
+                GreenLeafDelivery.delivery_time <= day_end,
+            )
+            .scalar()
+        )
         return render_template(
             "factory.html",
             logs=logs,
             today_str=today_str,
-            summary={
-                "total_fac_gl": total_fac_gl,
-                "total_bc_gl": total_bc_gl,
-                "total_variance": q_kg(total_fac_gl - total_bc_gl),
-                "total_made": total_made,
-                "overall_out_turn": overall_out_turn,
+            today_bc_total=today_bc_total,
+            totals={
+                "factory_gl": total_fac_gl,
+                "bc_gl": total_bc_gl,
+                "variance": q_kg(total_fac_gl - total_bc_gl),
+                "made_tea": total_made,
+                "avg_out_turn": overall_out_turn,
             },
         )
 

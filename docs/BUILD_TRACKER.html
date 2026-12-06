@@ -1,0 +1,238 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Mkulima KTDA &amp; Tea SACCO — Project Status Report</title>
+  <style>
+    :root {
+      --green-dark: #0c3b2d;
+      --green-mid: #166c53;
+      --green-light: #e3f4ec;
+      --amber-bg: #fef5e0;
+      --amber-text: #9c6512;
+      --slate-900: #10201a;
+      --slate-600: #4b6359;
+      --slate-200: #dce5e0;
+      --bg: #f4f7f5;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      padding: 32px 20px;
+      font-family: "Segoe UI", -apple-system, BlinkMacSystemFont, Roboto, Arial, sans-serif;
+      background: var(--bg);
+      color: var(--slate-900);
+      line-height: 1.55;
+    }
+    .doc {
+      max-width: 900px;
+      margin: 0 auto;
+      background: #fff;
+      border: 1px solid var(--slate-200);
+      border-radius: 12px;
+      padding: 36px 40px;
+      box-shadow: 0 6px 24px rgba(12, 59, 45, 0.06);
+    }
+    header {
+      border-bottom: 2px solid var(--green-dark);
+      padding-bottom: 16px;
+      margin-bottom: 28px;
+    }
+    h1 {
+      margin: 0 0 6px;
+      font-size: 24px;
+      color: var(--green-dark);
+    }
+    .meta {
+      font-size: 13px;
+      color: var(--slate-600);
+    }
+    h2 {
+      font-size: 17px;
+      color: var(--green-dark);
+      margin: 28px 0 12px;
+      padding-bottom: 6px;
+      border-bottom: 1px solid var(--slate-200);
+    }
+    .summary-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(190px, 1fr));
+      gap: 14px;
+      margin-bottom: 24px;
+    }
+    .stat {
+      background: var(--bg);
+      border: 1px solid var(--slate-200);
+      border-radius: 8px;
+      padding: 14px 16px;
+    }
+    .stat-label {
+      font-size: 12px;
+      color: var(--slate-600);
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+    }
+    .stat-val {
+      font-size: 22px;
+      font-weight: 700;
+      color: var(--green-dark);
+      margin-top: 4px;
+    }
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 14px;
+      margin-bottom: 12px;
+    }
+    th, td {
+      text-align: left;
+      padding: 10px 12px;
+      border-bottom: 1px solid var(--slate-200);
+      vertical-align: top;
+    }
+    th {
+      background: var(--bg);
+      font-weight: 600;
+      color: var(--slate-600);
+      font-size: 12.5px;
+      text-transform: uppercase;
+      letter-spacing: 0.03em;
+    }
+    .badge {
+      display: inline-block;
+      padding: 3px 9px;
+      border-radius: 999px;
+      font-size: 12px;
+      font-weight: 600;
+      white-space: nowrap;
+    }
+    .done { background: var(--green-light); color: var(--green-dark); }
+    .pending { background: var(--amber-bg); color: var(--amber-text); }
+    ul {
+      margin: 8px 0 0;
+      padding-left: 20px;
+    }
+    li { margin-bottom: 6px; }
+    footer {
+      margin-top: 32px;
+      padding-top: 14px;
+      border-top: 1px solid var(--slate-200);
+      font-size: 12.5px;
+      color: var(--slate-600);
+    }
+  </style>
+</head>
+<body>
+  <div class="doc">
+    <header>
+      <h1>Mkulima KTDA &amp; Tea SACCO — Build Status Document</h1>
+      <div class="meta">Updated: 6 December 2026 &middot; Verified against codebase &amp; 12/12 automated checks</div>
+    </header>
+
+    <div class="summary-grid">
+      <div class="stat">
+        <div class="stat-label">Core System</div>
+        <div class="stat-val">Built &amp; Passing</div>
+      </div>
+      <div class="stat">
+        <div class="stat-label">Admin Pages</div>
+        <div class="stat-val">9 / 9 Built</div>
+      </div>
+      <div class="stat">
+        <div class="stat-label">Backend Services</div>
+        <div class="stat-val">5 / 5 Built</div>
+      </div>
+      <div class="stat">
+        <div class="stat-label">Remaining Items</div>
+        <div class="stat-val">2 Pending</div>
+      </div>
+    </div>
+
+    <h2>1. What Has Been Made</h2>
+    <table>
+      <thead>
+        <tr>
+          <th style="width: 24%;">Area</th>
+          <th style="width: 14%;">Status</th>
+          <th>Details</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr>
+          <td><strong>Admin Web Console</strong></td>
+          <td><span class="badge done">Built</span></td>
+          <td>Login, Operations &amp; Coin Audit Dashboard, Green Leaf Weighing, Factory Out-Turn Reconciliation, SACCO Rules &amp; Settlements, SMS Advisories &amp; Holidays, USSD Simulator, and Settings &rarr; About Mkulima App (with clickable <em>Eng. omariba</em> portfolio link).</td>
+        </tr>
+        <tr>
+          <td><strong>Zero Farmer Website Policy</strong></td>
+          <td><span class="badge done">Built</span></td>
+          <td>All web pages require staff login. Farmers interact exclusively via USSD (<code>*384*4582#</code>) and single-page SMS.</td>
+        </tr>
+        <tr>
+          <td><strong>Green Leaf Weighing &amp; Receipts</strong></td>
+          <td><span class="badge done">Built</span></td>
+          <td>Captures gross, tare, reject, and net kg. Sends bilingual (<code>EN</code> / <code>SW</code>) SMS receipts (&le; 160 chars) strictly mirroring physical hardcopy slips with zero balances or KES amounts.</td>
+        </tr>
+        <tr>
+          <td><strong>Factory Out-Turn Tracking</strong></td>
+          <td><span class="badge done">Built</span></td>
+          <td>Daily factory green leaf vs. buying center reconciliation, CTC &amp; orthodox grade breakdown, and out-turn percentage calculation.</td>
+        </tr>
+        <tr>
+          <td><strong>SACCO Deduction Waterfall</strong></td>
+          <td><span class="badge done">Built</span></td>
+          <td>Exact-cent <code>Decimal</code> monthly and bonus settlements deducting in order: Transport/Factory Cess &rarr; Input Credits &rarr; Mandatory Shares &rarr; SACCO Loans &rarr; Net Wallet Credit.</td>
+        </tr>
+        <tr>
+          <td><strong>M-Pesa Daraja Integration</strong></td>
+          <td><span class="badge done">Built</span></td>
+          <td>STK Push deposits, B2C wallet withdrawals, idempotent callbacks, double-entry <code>WalletLedger</code> audit trail, and automatic wallet reversal on failed B2C payouts.</td>
+        </tr>
+        <tr>
+          <td><strong>Bilingual USSD &amp; SMS Advisories</strong></td>
+          <td><span class="badge done">Built</span></td>
+          <td>Interactive USSD menu (<code>EN</code> / <code>SW</code>), scheduled Kenyan public holiday greetings, crop/weather broadcasts, and strict 160-character limit enforcement.</td>
+        </tr>
+        <tr>
+          <td><strong>Automated Verification Suite</strong></td>
+          <td><span class="badge done">Passing</span></td>
+          <td>All 12 end-to-end verification suites pass (admin auth, SMS limits, hardcopy receipt check, factory out-turn, settlement waterfall, USSD, STK, B2C, and auto-reversal).</td>
+        </tr>
+      </tbody>
+    </table>
+
+    <h2>2. What Has Not Been Made Yet</h2>
+    <table>
+      <thead>
+        <tr>
+          <th style="width: 24%;">Item</th>
+          <th style="width: 14%;">Status</th>
+          <th>What Is Needed</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr>
+          <td><strong>Role-Based Access Control (RBAC)</strong></td>
+          <td><span class="badge pending">Not Built</span></td>
+          <td>Enforce separate permissions and simplified menus for <code>clerk</code> (Leaf Weighing only), <code>manager</code> (Operations, Factory, SACCO, Advisories, USSD Simulator), and <code>admin</code> (full access + Settings), with <code>403 Forbidden</code> protection. <em>(Awaiting your approval to apply.)</em></td>
+        </tr>
+        <tr>
+          <td><strong>Project README</strong></td>
+          <td><span class="badge pending">Not Built</span></td>
+          <td>Create <code>README.md</code> in the project root with setup instructions, architecture overview, and run commands.</td>
+        </tr>
+        <tr>
+          <td><strong>Remote GitHub Push (Latest Commit)</strong></td>
+          <td><span class="badge pending">Pending</span></td>
+          <td>Latest changes are committed locally, but the GitHub repository <code>Felixomariba4/Mkulima</code> was not found when pushing—awaiting your confirmation to recreate/push.</td>
+        </tr>
+      </tbody>
+    </table>
+
+    <footer>
+      Mkulima KTDA &amp; Tea SACCO Operations Platform &middot; Generated from verified codebase state
+    </footer>
+  </div>
+</body>
+</html>

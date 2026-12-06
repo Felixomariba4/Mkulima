@@ -50,28 +50,28 @@
         </div>
 
         <div class="form-group">
-          <label for="ctc_bp1_kg">CTC BP1 Grade (kg)</label>
-          <input type="number" step="0.1" min="0" id="ctc_bp1_kg" name="ctc_bp1_kg" value="0">
+          <label for="grade_bp1_kg">CTC BP1 Grade (kg)</label>
+          <input type="number" step="0.1" min="0" id="grade_bp1_kg" name="grade_bp1_kg" value="0">
         </div>
         <div class="form-group">
-          <label for="ctc_pf1_kg">CTC PF1 Grade (kg)</label>
-          <input type="number" step="0.1" min="0" id="ctc_pf1_kg" name="ctc_pf1_kg" value="0">
+          <label for="grade_pf1_kg">CTC PF1 Grade (kg)</label>
+          <input type="number" step="0.1" min="0" id="grade_pf1_kg" name="grade_pf1_kg" value="0">
         </div>
         <div class="form-group">
-          <label for="ctc_pd_kg">CTC PD Grade (kg)</label>
-          <input type="number" step="0.1" min="0" id="ctc_pd_kg" name="ctc_pd_kg" value="0">
+          <label for="grade_pd_kg">CTC PD Grade (kg)</label>
+          <input type="number" step="0.1" min="0" id="grade_pd_kg" name="grade_pd_kg" value="0">
         </div>
         <div class="form-group">
-          <label for="ctc_d1_kg">CTC D1 / Dust Grade (kg)</label>
-          <input type="number" step="0.1" min="0" id="ctc_d1_kg" name="ctc_d1_kg" value="0">
+          <label for="grade_d1_kg">CTC D1 / Dust Grade (kg)</label>
+          <input type="number" step="0.1" min="0" id="grade_d1_kg" name="grade_d1_kg" value="0">
         </div>
         <div class="form-group">
-          <label for="orthodox_kg">Orthodox Tea Grade (kg)</label>
-          <input type="number" step="0.1" min="0" id="orthodox_kg" name="orthodox_kg" value="0">
+          <label for="grade_orthodox_kg">Orthodox Tea Grade (kg)</label>
+          <input type="number" step="0.1" min="0" id="grade_orthodox_kg" name="grade_orthodox_kg" value="0">
         </div>
         <div class="form-group">
-          <label for="other_grades_kg">Other / Secondary Grades (kg)</label>
-          <input type="number" step="0.1" min="0" id="other_grades_kg" name="other_grades_kg" value="0">
+          <label for="grade_secondary_kg">Other / Secondary Grades (kg)</label>
+          <input type="number" step="0.1" min="0" id="grade_secondary_kg" name="grade_secondary_kg" value="0">
         </div>
 
         <div class="form-group">
@@ -87,8 +87,8 @@
           </div>
         </div>
         <div class="form-group">
-          <label for="remarks">Factory Production Remarks</label>
-          <input type="text" id="remarks" name="remarks" placeholder="Withering, moisture, CTC cut remarks">
+          <label for="notes">Factory Production Remarks</label>
+          <input type="text" id="notes" name="notes" placeholder="Withering, moisture, CTC cut remarks">
         </div>
       </div>
       <button type="submit" class="btn btn-primary">Save Production Batch &amp; Reconcile</button>
@@ -125,20 +125,20 @@
             <td class="mono"><strong>{{ l.batch_code }}</strong></td>
             <td class="mono">{{ l.production_date.strftime('%d/%m/%y') }}</td>
             <td class="num">{{ "%.1f"|format(l.factory_green_leaf_kg) }}</td>
-            <td class="num">{{ "%.1f"|format(l.buying_center_total_kg) }}</td>
+            <td class="num">{{ "%.1f"|format(l.buying_center_reported_kg) }}</td>
             <td class="num">
-              <span class="badge {% if l.leaf_variance_kg >= 0 %}badge-green{% else %}badge-gold{% endif %}">
-                {{ "%+.1f"|format(l.leaf_variance_kg) }}
+              <span class="badge {% if l.variance_kg >= 0 %}badge-green{% else %}badge-gold{% endif %}">
+                {{ "%+.1f"|format(l.variance_kg) }}
               </span>
             </td>
-            <td class="num">{{ "%.1f"|format(l.ctc_bp1_kg) }}</td>
-            <td class="num">{{ "%.1f"|format(l.ctc_pf1_kg) }}</td>
-            <td class="num">{{ "%.1f"|format(l.ctc_pd_kg) }}</td>
-            <td class="num">{{ "%.1f"|format(l.ctc_d1_kg) }}</td>
-            <td class="num">{{ "%.1f"|format(l.orthodox_kg) }}</td>
-            <td class="num"><strong>{{ "%.1f"|format(l.total_made_tea_kg) }}</strong></td>
+            <td class="num">{{ "%.1f"|format(l.grade_bp1_kg) }}</td>
+            <td class="num">{{ "%.1f"|format(l.grade_pf1_kg) }}</td>
+            <td class="num">{{ "%.1f"|format(l.grade_pd_kg) }}</td>
+            <td class="num">{{ "%.1f"|format(l.grade_d1_kg) }}</td>
+            <td class="num">{{ "%.1f"|format(l.grade_orthodox_kg) }}</td>
+            <td class="num"><strong>{{ "%.1f"|format(l.made_tea_total_kg) }}</strong></td>
             <td class="num"><span class="badge badge-blue">{{ "%.2f"|format(l.out_turn_ratio_pct) }}%</span></td>
-            <td>{{ l.remarks }}</td>
+            <td>{{ l.notes }}</td>
           </tr>
         {% endfor %}
       </tbody>

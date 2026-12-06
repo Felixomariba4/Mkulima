@@ -54,7 +54,7 @@
 - `[x] BUILT` — `static/js/admin.js`
 
 ### Tests (`/tests/`)
-- `[x] BUILT` — `tests/verify_system.py` (End-to-end verification suite; currently fails at `GET /factory` due to the `totals` vs `summary` mismatch)
+- `[x] BUILT` — `tests/verify_system.py` (All 12 end-to-end verification suites passing)
 
 ### Docs (`/docs/`)
 - `[x] BUILT` — `docs/BUILD_TRACKER.md`
@@ -63,12 +63,11 @@
 
 ## 3. Open Fixes & Remaining Work
 
-- `[ ] ARCHITECTURAL FIX NEEDED` — **`app.py` (`factory()` route, lines 384–395):** `factory()` passes `summary={total_fac_gl, total_bc_gl, total_variance, total_made, overall_out_turn}`, whereas `templates/factory.html` expects `totals={factory_gl, bc_gl, variance, made_tea, avg_out_turn}`. This raises `jinja2.exceptions.UndefinedError: 'totals' is undefined` on `GET /factory` and blocks `tests/verify_system.py`.
+- `[x] FIXED` — **`app.py` (`factory()` route) & `templates/factory.html`:** Aligned `totals`, `today_bc_total`, and `FactoryProductionLog` field names; `GET /factory` and `tests/verify_system.py` now pass cleanly.
 - `[ ] NOT BUILT` — **`README.md`:** Add project setup, run commands, and architecture overview in root `/README.md`.
 
 ---
 
-## 4. Exact Next File to Fix / Build
+## 4. Exact Next File to Build
 
-1. **Fix first:** `app.py` — Update `factory()` return context (`summary` -> `totals` with keys `factory_gl`, `bc_gl`, `variance`, `made_tea`, `avg_out_turn`), then re-run `tests/verify_system.py` to confirm all end-to-end checks pass.
-2. **Build next:** `README.md` — Create the root README once `tests/verify_system.py` passes cleanly.
+1. **Build next:** `README.md` — Create the root README (all 12 suites in `tests/verify_system.py` pass).
